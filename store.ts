@@ -1,15 +1,18 @@
 import { result, type Vote } from "./engine.ts";
-import { ids } from "./manifest.ts";
+import { ids, libraryVersion, representation } from "./manifest.ts";
 export function fresh() {
 	return {
 		id: crypto.randomUUID(),
 		seed: crypto.getRandomValues(new Uint32Array(1))[0],
-		version: 1,
+		version: 2,
+		libraryVersion,
+		representation,
 		setId: "women",
 		created: Date.now(),
 		events: [] as Vote[],
 		editions: [] as ReturnType<typeof edition>[],
 		target: 20,
+		legacyChallenge: false,
 		tests: [] as Vote[][],
 		pending: null as null | { pair: number[]; prediction?: number },
 	};
@@ -20,12 +23,14 @@ export function edition(h: Vote[]) {
 		...result(h),
 		count: h.length,
 		id: crypto.randomUUID(),
-		version: 1,
+		version: 2,
+		libraryVersion,
+		representation,
 		time: Date.now(),
 	};
 }
 export const blank = () => ({
-	schema: 1,
+	schema: 2,
 	page: "home",
 	active: 0,
 	list: [] as Mash[],
@@ -34,7 +39,7 @@ export function parse(raw: string | null) {
 	if (!raw) return blank();
 	const d: ReturnType<typeof blank> = JSON.parse(raw);
 	if (
-		d.schema !== 1 ||
+		![1, 2].includes(d.schema) ||
 		!Array.isArray(d.list) ||
 		![
 			"home",
@@ -53,7 +58,7 @@ export function parse(raw: string | null) {
 		throw Error();
 	for (const m of d.list) {
 		if (
-			m.version !== 1 ||
+			![1, 2].includes(m.version) ||
 			!Number.isInteger(m.seed) ||
 			!Number.isInteger(m.target) ||
 			m.target < 20 ||
@@ -77,10 +82,21 @@ export function parse(raw: string | null) {
 				!Number.isInteger(e.count) ||
 				!Number.isInteger(e.choices) ||
 				!Array.isArray(e.w) ||
-				e.w.length !== ids.length ||
+				![1, 2].includes(e.version) ||
+				e.w.length !== (e.version === 1 ? 16 : 8) ||
 				!e.w.every(Number.isFinite)
 			)
 				throw Error();
+	}
+	if (d.schema === 1) {
+		for (const m of d.list) {
+			const test = m.tests.at(-1);
+			m.legacyChallenge = !!test && test.length < 10;
+			for (const e of m.events.concat(m.tests.flat())) e.model = 1;
+			Object.assign(m, { version: 2, libraryVersion, representation });
+		}
+		if (d.page === "studio") d.page = "profile";
+		d.schema = 2;
 	}
 	return d;
 }

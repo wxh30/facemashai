@@ -1,3 +1,5 @@
+> V3 baseline. See [DEVELOPMENT_STATE.md](../DEVELOPMENT_STATE.md) for V4.1 changes.
+
 # Private discovery
 
 The single available set contains 16 fictional adult women. It is a small photographic pilot. The adult confirmation is self-attested. The set selection conveys no information about user identity. Each left, right, tie or neither counts toward completion. Use arrow keys, T or N, or activate the labeled buttons. Undo is available inside the current batch. Refine adds ten rounds and an edition even when the portrait stays the same. Exit through My Mashes to resume or create an independent Mash. Reset replaces only the selected history. Delete removes it. Settings can erase the browser's whole collection after confirmation.

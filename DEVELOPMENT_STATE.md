@@ -1,26 +1,35 @@
-# FaceMash AI V3 development state
+# FaceMash AI V4.1 — Recognition
 
-This snapshot captures the working browser prototype. Start with AGENTS.md and docs/DESIGN.md. The visual board guides the design. The original logo in public/brand/facemash-logo.png is authoritative. Run `sha256sum -c docs/references/SHA256SUMS` before and after edits.
+Branch development/v4.1-recognition starts at V3 commit 76fe507. AGENTS.md and docs/DESIGN.md govern the identity. The static Site is separate and has not been updated.
 
-## Architecture and source map
+## Casting
 
-- **index.html** loads the TypeScript entry and stylesheet. Vite serves and bundles this client-only app. There is no backend, authentication, analytics or API key requirement.
-- **main.ts** renders each view into the main element and handles navigation, keyboard input, voting, reveal timing, receipt presentation and canvas exports. Follow play → vote → cover → profile to trace a discovery session.
-- **style.css** contains the local Fontsource font declarations, responsive layouts, progress tiles, reveal masks and reduced-motion rules. See docs/MOTION.md and docs/screens for the reviewed states.
-- **manifest.ts** maps stable numeric IDs to 16 local WebP files in public/portraits. The four original sheets in generated_images document their source. See docs/PRODUCT.md before adding images or changing ID order.
-- **engine.ts** replays ordered votes to compute regularized item utilities. Seeded pair selection balances exposure and relevance. Direct picks determine eligible results, ties supply weak evidence, and neither supplies no preference update. The fingerprint is an abstract rendering of weights. See docs/ENGINE.md.
-- **store.ts** defines schema 1, creates independent Mashes and snapshots editions. main.ts reads and writes the facemash-v3 localStorage key. The pending pair and Read Me prediction survive reload. The model can be reconstructed from the recorded events.
+[Contact sheet](docs/v41/contact.jpg) shows IDs 0–39 for discovery and the final two rows of 12 held-out portraits for reveals. Keep this review material out of the public app. The single set now contains 52 fictional adults. No original IDs, files or provenance changed. OpenAI ImageGen produced ten additional 1024×1536 sheets of four fictional women prompted at ages 28–40. Four similar-looking candidates were excluded in visual review. Identity separation is editorial, not biometric.
 
-## What works
+manifest.ts records the source generation ID prefix and zero-based quadrant in reading order. After trimming six pixels per edge, new portraits use 500×756 WebP in public/portraits/full and 400×605 gameplay derivatives in public/portraits. Original 0–15 use the original 500×756 files. These remain moderate resolution. Visual similarity, crop and eye-line variation are still possible.
 
-Adult confirmation precedes a 20-comparison discovery. Undo restores the prior pair within a batch. The assembled mark leads into a full-screen reveal. Refinement adds ten comparisons to the same history and preserves previous editions. My Mashes supports separate discoveries, resume, reset and deletion. Settings can erase all local data.
+## Engine and UI
 
-Profiles expose actual counts and receipts. Read Me freezes the model for ten predictions and scores direct picks only. Users can preview and download portrait, fingerprint or score PNGs. Studio is a concept preview with no payments or generation.
+- visuals.ts contains eight manually reviewed ordinal observations per ID scaled to −0.5, 0 or 0.5. They cover visible hair length, lightness, texture, fringe, copper tones, smile, face outline and brow fullness. These subjective cues emphasize styling. There are no inferred demographics, pixel backgrounds, lighting values, external embeddings or runtime services.
+- engine.ts fits a neutral, ridge-regularized pairwise logistic model to recorded choices with 24 deterministic full-batch steps. Ridge strength is 2. Ties use a half target at 0.2 weight. Neither has no update. Replaying all events avoids incremental undo drift.
+- select scores candidate pairs with a diagonal information approximation, predicted relevance, visual distance, recent identity counts, strong pair and immediate repetition penalties, and seeded jitter and side assignment. Five-round blocks shift emphasis from broad exploration to relevance, uncertainty and challenge. Read Me excludes its answers from training and saves each pending prediction before input.
+- result filters by fictional identity and ranks reserved IDs by learned utility. The pool is never scheduled or promoted. Refinements can repeat a result. Novelty is per discovery, not across independent Mashes. Equal scores use manifest order. Without direct picks the first held-out portrait is a labeled sample. Fewer than five picks or score range below 0.15 triggers exploratory wording. These thresholds are heuristics.
+- main.ts keeps the previous screens, controls, reveal timing and exports. It preloads one step ahead over possible responses with a 14-image reference cap, requests full results near completion, and waits for decoding with a deadline. Browser cache eviction is independent. style.css remains unchanged. Studio has been removed.
+- store.ts keeps the facemash-v3 localStorage key, upgrading schema 1 to 2. Existing version 1 editions retain the exact 16 utilities, portrait and counts. Version 2 editions save eight weights, casting-2 and review-1. Pending pairs survive, undo restores recorded pair order, and legacy.ts completes in-progress legacy challenges using the old model. New predictions and refinements replay recorded comparisons with v2. No browser data is uploaded. Single-tab, origin-specific storage has no cross-device recovery.
 
-## Limits and verification
+## Validation
 
-- One small fictional adult portrait set means repeat appearances and 500×756 reveal resolution. Item scores cannot predict unseen identities, facial traits or distinct preference clusters. With zero direct picks the reveal is a sample.
-- Saves are unencrypted and specific to the browser and origin. Changing hosts does not transfer them. No cross-device sync, multi-tab conflict handling or older schema migration is provided.
-- Physical iPhone Safari behavior, haptics, assistive technology and real-world input latency remain unverified.
-- README.md covers Node 24, npm ci, local serving and checks. package.json and package-lock.json define dependencies. test.ts covers model, storage and asset invariants. browser.py requires Python Playwright and Chromium, expects the app on port 4173 and overwrites review screenshots.
-- GitHub contains the editable source. The separately published static Site has an additional noindex directive in its served HTML. A push here does not update that deployment. No build or deployment was run for this handoff.
+Node 24. npm run typecheck, npm run lint, npm test (9 tests), npm run build and sha256sum -c docs/references/SHA256SUMS passed. Local Chromium ran browser.py against the production output with FACEMASH_TEST_URL=http://127.0.0.1:4174. It exercised rapid input, undo, reload, 20 comparisons, unseen reveal, rotation, Read Me, export, reduced-motion refinement, independent creation, reset/delete, image failure and retry, and migration/refinement of a simulated old save. [Screens](docs/v41/) include 375, 390, 430 and desktop widths and sequential frames. V3 captures remain in docs/screens. Physical Safari and haptics remain unverified.
+
+Run node evaluate.ts to repeat 32 fixed seeds per scenario. Each uses twenty scheduled comparisons from the 40 training portraits and all 66 pairs among the 12 reserved identities. Entries are percent correct over 2,112 pair decisions per row, with half credit for prediction ties. These pairs share identities and simulated users. They are not independent trials. The item baseline has no observations for held-out items. Similarity uses proximity to the centroid of directly selected portraits.
+
+| Synthetic preference | Neutral | Item v1 | Similarity | V2 |
+|---|---:|---:|---:|---:|
+| Linear cue weights |50|50|66.9|84.4|
+| Distance to ideal |50|50|69.8|80.5|
+| 20% flipped choices |50|50|62.3|73.3|
+| Reversed halfway |50|50|53.0|55.4|
+| Only ties and neither |50|50|50|50|
+| Independent random utilities |50|50|46.5|43.8|
+
+Simulated preferences based on the same cues favor transfer. Inconsistent or unrelated preferences remove that advantage. The unrelated control fell below chance in this run. This is an implementation check, not evidence of real human prediction accuracy. The next useful validation is a consented comparison of recommendations against unseen alternatives with actual players.

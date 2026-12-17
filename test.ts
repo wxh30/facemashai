@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { replay, select, result, rays, score, type Vote } from "./engine.ts";
+import { replay, result } from "./legacy.ts";
+import { select, rays, score, type Vote } from "./engine.ts";
 import { blank, fresh, parse, remove, edition } from "./store.ts";
 import { library, ids } from "./manifest.ts";
 const event = (answer: number) => ({
@@ -70,5 +71,113 @@ test("unique ids and actual VP8 WebP dimensions", () => {
 		assert.equal(data.readUInt16LE(26), p.width);
 		assert.equal(data.readUInt16LE(28), p.height);
 		assert.ok(p.provenance && p.setId);
+	}
+});
+
+import { replay as learn, result as recommend, value } from "./engine.ts";
+import { reserve, casting } from "./manifest.ts";
+import { features } from "./visuals.ts";
+test("visual evidence, indifference and abstention", () => {
+	const w = learn([event(0)]);
+	const gap = (z: number[]) => value(z, 0) - value(z, 1);
+	assert.ok(gap(w) > 0);
+	assert.ok(gap(learn([event(0), event(2)])) < gap(w));
+	assert.deepEqual(w, learn([event(0), event(3)]));
+	assert.deepEqual(learn([event(2)]), learn([]));
+	assert.ok(recommend(Array(20).fill(event(3))).exploratory);
+	assert.ok(
+		recommend(
+			Array(10)
+				.fill([event(0), event(1)])
+				.flat(),
+		).exploratory,
+	);
+	assert.ok(rays(w).every(Number.isFinite));
+});
+test("disjoint casting, replay, recommendation and frozen tests", () => {
+	const outcomes = new Set<number>();
+	for (const sign of [-1, 1]) {
+		const h: Vote[] = [];
+		for (let i = 0; i < 20; i++) {
+			const { pair } = select(41, h);
+			assert.ok(
+				pair.every((n) => casting.includes(n) && !h.at(-1)?.pair.includes(n)),
+			);
+			assert.ok(!h.some((v) => pair.every((n) => v.pair.includes(n))));
+			const [a, b] = pair;
+			h.push({
+				...event(Number(sign * (features[a][1] - features[b][1]) < 0)),
+				pair,
+			});
+		}
+		const e = recommend(h);
+		assert.ok(reserve.includes(e.portrait));
+		outcomes.add(e.portrait);
+		assert.deepEqual(e, recommend(structuredClone(h)));
+		const test: Vote[] = [];
+		for (let i = 0; i < 10; i++) {
+			const next = select(41, h, test);
+			assert.ok(
+				![...h, ...test].some((v) =>
+					next.pair.every((n) => v.pair.includes(n)),
+				),
+			);
+			assert.deepEqual(
+				next,
+				select(
+					41,
+					h,
+					test.map((v) => ({ ...v, answer: 1 })),
+				),
+			);
+			test.push({ ...event(0), ...next });
+		}
+	}
+	assert.equal(outcomes.size, 2);
+});
+test("legacy edition and pending challenge survive schema change and refinement", () => {
+	const m = fresh();
+	m.events = Array(20).fill(event(0));
+	const previous = {
+		...result(m.events),
+		count: 20,
+		id: "legacy",
+		version: 1,
+		time: 1,
+	};
+	const raw = {
+		...blank(),
+		schema: 1,
+		list: [
+			{
+				...m,
+				version: 1,
+				tests: [[event(0)]],
+				pending: { pair: [4, 9], prediction: 1 },
+				editions: [previous],
+			},
+		],
+	};
+	const d = parse(JSON.stringify(raw)),
+		a = d.list[0];
+	assert.equal(d.schema, 2);
+	assert.deepEqual(a.editions[0], previous);
+	assert.ok(a.legacyChallenge);
+	assert.equal(a.pending?.prediction, 1);
+	a.events.push(...Array(10).fill(event(0)));
+	a.editions.push(edition(a.events));
+	assert.deepEqual(
+		parse(JSON.stringify(d)).list[0].editions.map((e) => e.w.length),
+		[16, 8],
+	);
+});
+test("complete, distinct identities and reveal files", () => {
+	assert.equal(new Set(library.map((p) => p.identityId)).size, 52);
+	assert.equal(features.length, 52);
+	for (const p of library) {
+		assert.equal(features[p.id].length, 8);
+		const data = readFileSync(`public${p.revealPath}`);
+		assert.equal(data.readUInt16LE(26), p.revealWidth);
+		assert.equal(data.readUInt16LE(28), p.revealHeight);
 	}
 });

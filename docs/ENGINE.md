@@ -1,3 +1,5 @@
+> V3 baseline. See [DEVELOPMENT_STATE.md](../DEVELOPMENT_STATE.md) for V4.1 changes.
+
 # Model v1
 
 engine.ts implements item-only Bradley–Terry learning. No verified trait vectors exist. Start with zero utilities, compute sigmoid(left minus right), shrink touched utilities by 0.98 and add opposite updates of 0.5 times target minus probability. Left targets one, right zero. Tie targets 0.5 with one fifth weight. Neither leaves the entire state untouched. Rank directly chosen portraits by final utility. Without any direct choices the first displayed left portrait is labeled a sample. Fewer than five picks triggers exploratory language, a display heuristic only. There is no unseen-face generalization or supported dual cluster inference.
