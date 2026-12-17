@@ -11,3 +11,6 @@ dist
 .openai/
 __pycache__/
 .DS_Store
+
+.private/
+founder-private*.json

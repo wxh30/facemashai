@@ -1778,3 +1778,124 @@ dialog canvas {
 		max-width: 43dvh;
 	}
 }
+body:has(.explore) {
+	background: #190f16;
+	color: var(--cream);
+}
+.explore header .logo {
+	background: var(--cream);
+	padding: 4px;
+}
+.exTitle small,
+.exControls small {
+	color: var(--lav);
+}
+.exTitle h2,
+.exTitle em,
+.exControls p,
+.plate button {
+	color: inherit;
+}
+.exTitle h2 {
+	font-size: clamp(26px, 4dvh, 44px);
+	margin: 3px 0 1.5dvh;
+}
+.plate {
+	touch-action: pan-x pinch-zoom;
+	overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.plate img {
+		animation: mountPlate 0.21s ease-out both;
+	}
+}
+@keyframes mountPlate {
+	from {
+		opacity: 0.3;
+		transform: translateY(16px);
+	}
+}
+.exControls .row {
+	margin: 2px 0;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+}
+.exControls .row button {
+	padding: 0;
+	font-size: 14px;
+	text-align: left;
+}
+.exControls .row .forward {
+	text-align: right;
+}
+.controls {
+	grid-template-columns: 1.14fr 1fr 0.9fr;
+	gap: 6px;
+}
+.controls button,
+.controls button:first-child {
+	border: 1px solid #a76a88;
+	padding: 0 3px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 5px;
+	font-size: clamp(13px, 3.6vw, 15px);
+}
+.controls button[aria-pressed="true"] {
+	color: #190f16;
+	background: var(--lav);
+}
+.exControls p {
+	font-size: clamp(11px, 3vw, 13px);
+	color: var(--line);
+	padding: 10px 0 2px;
+}
+.routes,
+.side {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	text-align: center;
+}
+.routes {
+	border-block: 1px solid var(--line);
+	margin: 12px 0;
+}
+.routes button:first-child {
+	background: var(--wine);
+	color: var(--cream);
+}
+.side img {
+	aspect-ratio: 324 / 490;
+	margin-bottom: 10px;
+}
+@media (max-height: 690px) {
+	.exTitle h2 {
+		font-size: 23px;
+		margin: 0 0 8px;
+	}
+	.explore header {
+		min-height: 48px;
+		padding-block: 0;
+	}
+}
+.trace {
+	padding: 12px 0;
+}
+.trace small {
+	display: block;
+	margin: 5px auto 10px;
+}
+.trace button {
+	text-transform: capitalize;
+	border-bottom: 1px solid var(--line);
+	font-size: 14px;
+}
+.trace button[aria-pressed="true"] {
+	background: var(--lav);
+}
+.trace p:not(:empty) {
+	padding-top: 14px;
+}

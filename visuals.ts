@@ -1,3 +1,4 @@
+import { atlas } from "./atlas.ts";
 import { ratios } from "./geometry.ts";
 // Manual ordinal readings of docs/v44/contact.jpg, keyed by stable portrait ID.
 // 0/1/2 = short/medium/long visible hair, dark/mid/light hair,
@@ -109,6 +110,7 @@ const rows = [
 	"10100010",
 	"10110012",
 	"22100011",
+	...atlas.map((a) => a.row),
 ];
 export const features = rows.map((row) =>
 	Array.from(row, (n) => (Number(n) - 1) / 2),

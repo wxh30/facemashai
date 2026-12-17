@@ -1,11 +1,15 @@
 import {
 	compatible,
+	visible,
+	react,
+	advance,
 	sequence,
 	bookmark,
 	entryPhotos,
 	introPhotos,
 } from "./explore.ts";
 import {
+	point,
 	fingerprint,
 	storyPicks,
 	tally,
@@ -15,8 +19,8 @@ import {
 	type Edition,
 } from "./identity.ts";
 import { select as legacySelect } from "./legacy.ts";
-import { library } from "./manifest.ts";
-import { v2, result, select, type Vote } from "./engine.ts";
+import { editorial, library } from "./manifest.ts";
+import { universe, v2, result, select, type Vote } from "./engine.ts";
 import { blank, parse, fresh, refine, edition, remove } from "./store.ts";
 const root = document.querySelector("main") as HTMLElement,
 	modal = document.querySelector("dialog") as HTMLDialogElement;
@@ -44,7 +48,9 @@ function schedule() {
 			? legacySelect
 			: m.version === 2
 				? v2.select
-				: select
+				: m.libraryVersion === "casting-4"
+					? universe.select
+					: select
 	)(
 		m.seed,
 		m.events,
@@ -62,7 +68,13 @@ function ahead() {
 	if (test && test.length < 10) {
 		if (test.length < 9) {
 			const future = (
-				m.legacyChallenge ? legacySelect : m.version === 2 ? v2.select : select
+				m.legacyChallenge
+					? legacySelect
+					: m.version === 2
+						? v2.select
+						: m.libraryVersion === "casting-4"
+							? universe.select
+							: select
 			)(
 				m.seed,
 				m.events,
@@ -78,10 +90,20 @@ function ahead() {
 		const h = m.events.concat({ ...pending, answer, time: 0 });
 		if (h.length === m.target)
 			prepare(
-				library[(m.version === 2 ? v2.result : result)(h).portrait].revealPath,
+				library[
+					(m.version === 2
+						? v2.result
+						: m.libraryVersion === "casting-4"
+							? universe.result
+							: result)(h).portrait
+				].revealPath,
 			);
 		else
-			for (const i of (m.version === 2 ? v2.select : select)(m.seed, h).pair)
+			for (const i of (m.version === 2
+				? v2.select
+				: m.libraryVersion === "casting-4"
+					? universe.select
+					: select)(m.seed, h).pair)
 				prepare(library[i].path);
 	}
 }
@@ -165,7 +187,7 @@ async function vote(answer: number, b: HTMLElement) {
 		m.legacyChallenge = false;
 		d.page = "report";
 	} else if (!read && h.length === m.target) {
-		m.editions.push(edition(h, m.version));
+		m.editions.push(edition(h, m.version, m.libraryVersion));
 		d.page = "cover";
 		animate = true;
 	} else m.pending = schedule();
@@ -329,6 +351,7 @@ function profile() {
 <h3>Your <em>Signature.</em></h3>
 <canvas width="960" height="960" role="img" aria-label="Contour artwork from your recorded choices in edition ${index + 1}"></canvas>
 <h4>${heading}</h4><p>${reading}</p>
+${observations.length ? `<div class="trace"><small>Find a detail in the lines</small>${observations.map((o, j) => `<button aria-pressed="false" data-action="trace:${j}">${o.label}</button>`).join("")}<p role="status"></p></div>` : ""}
 ${primary("art", "Share Signature")}
 <details><summary>How to read the lines</summary><p>The shape comes from the balance of your saved preferences. As that balance shifts, the contours bend and the marks move. The same edition always draws the same artwork.</p><p>This is a portrait of your choices. Its complexity doesn’t measure how rare your taste is.</p></details></section>
 <section class="archive"><h3>Your <em>choices.</em></h3>
@@ -368,6 +391,7 @@ function collection() {
 					: `Resume ${e ? "refinement" : "discovery"} · ${m.events.length - (e?.count ?? 0)}/${e ? 10 : 20}`;
 				return `<section class="volume"><div class="folio"><small>Mash ${pad(i + 1)}</small><time>${date(m.created)}</time></div>
 ${e ? btn(unfinished ? `edition:${i}:${m.editions.length - 1}` : `open:${i}`, `${photo(e.portrait)}<span><small>Latest edition</small><strong>Nº ${pad(m.editions.length)}</strong>${e.count} comparisons<br>My discovery →</span>`, "feature") : "<h3>Discovery in progress</h3>"}
+${compatible(m) ? `<div class="routes">${btn(`destination:${i}:explore`, "Explore ↓")}${btn(`destination:${i}:saved`, `Saved (${m.browse.saved.length})`)}</div>` : ""}
 ${unfinished ? primary(`open:${i}`, action) : ""}
 ${
 	m.editions.length > 1
@@ -402,23 +426,30 @@ function explore() {
 	const m = current(),
 		{ saved, passed } = m.browse;
 	const top = `<header>${btn("profile", "‹ My Mash")}${mark}${btn("saved", `Saved (${saved.length})`)}</header>`;
-	const list = sequence(m);
-	if (!list.length)
-		return `${top}<article class="finish">${saved.length ? `<div class="strip">${saved.slice(-3).map(photo).join("")}</div>` : ""}<h2>You’ve explored<br><em>this collection.</em></h2><p>No more portraits are available for this Mash. Your edition is unchanged.</p>${saved.length ? primary("saved", "View saved portraits") : ""}${btn("profile", "Back to my Mash", "outline")}</article>`;
-	const id = list[0],
-		e = m.editions.at(-1)!;
-	return `<section class="explore">${top}<div class="exTitle"><small>Explore &nbsp; / &nbsp; Edition ${pad(m.editions.length)}</small>
- <h2>${!e.choices ? "Portrait <em>collection.</em>" : e.exploratory ? "Explore <em>portraits.</em>" : "More of <em>your type.</em>"}</h2></div>
- <div class="plate" aria-live="polite"><span>Loading portrait…</span></div>
- <div class="exControls"><div class="row"><small>Fictional AI portrait</small><small>${pad(passed.length + 1)} &nbsp; / &nbsp; ${pad(passed.length + list.length)}</small></div>
- <div class="controls"><button data-action="bookmark:${id}" aria-pressed="${saved.includes(id)}" disabled>${bookmarkIcon}<span>${saved.includes(id) ? "Saved" : "Save"}</span></button>
- <button data-action="next:${id}" class="primary" disabled>${list.length === 1 ? "Finish" : "Next portrait"}${arrow}</button></div>
- <p>Saving here won’t change your Mash.</p></div></section>`;
+	const { back, feedback } = m.browse;
+	const id = visible(m);
+	const previous =
+		back < passed.length ? btn("backplate", "↑ Previous") : "<span></span>";
+	if (id === undefined)
+		return `${top}<article class="finish">${saved.length ? `<div class="strip">${saved.slice(-3).map(photo).join("")}</div>` : ""}<h2>You’ve explored<br><em>this collection.</em></h2><p>Your edition is unchanged.</p>${previous}${saved.length ? primary("saved", "View saved portraits") : ""}${btn("profile", "Back to my Mash", "outline")}</article>`;
+	if (!back) m.browse.pin = id;
+	const markType = (n: number, label: string) =>
+		`<button data-action="rate:${id}:${n}" aria-pressed="${feedback[id] === n}" disabled>${label}</button>`;
+	return `<section class="explore">${top}
+<div class="exTitle"><small>Explore · Mash ${pad(d.active + 1)}</small><h2>${editorial.includes(id) ? "On <em>location.</em>" : "In the <em>studio.</em>"}</h2></div>
+<div class="plate" aria-live="polite"><span>Loading portrait…</span></div>
+<div class="exControls"><div class="row">${previous}<small>AI portrait · ${pad(passed.length - back + 1)}</small><button data-action="next:${id}" class="forward">Next ↓</button></div>
+<div class="controls">${markType(-1, "Not my type")}${markType(1, "My type")}<button data-action="bookmark:${id}" aria-pressed="${saved.includes(id)}" disabled>${bookmarkIcon}<span>${saved.includes(id) ? "Saved" : "Save"}</span></button></div>
+<p role="status">${feedback[id] ? "Explore adjusted · Tap again to undo" : "Type choices tune Explore only. Save keeps a photo."}</p></div></section>`;
 }
 function loadPlate() {
 	const plate = root.querySelector<HTMLElement>(".plate");
 	if (!plate) return;
-	const [id, next] = sequence(current(), 2);
+	const m = current(),
+		id = visible(m)!,
+		b = m.browse;
+	const next =
+		b.back > 1 ? b.passed.at(1 - b.back) : sequence(m, 2)[b.back ? 0 : 1];
 	const image = prepare(library[id].revealPath);
 	let timer = 0;
 	Promise.race([
@@ -429,7 +460,7 @@ function loadPlate() {
 	])
 		.then(() => {
 			if (!plate.isConnected) return;
-			image.alt = "Fictional adult portrait";
+			image.alt = `Fictional adult portrait ${b.passed.length - b.back + 1}`;
 			plate.replaceChildren(image);
 			root
 				.querySelectorAll<HTMLButtonElement>(".controls button")
@@ -448,7 +479,7 @@ function loadPlate() {
 function savedPage() {
 	const ids = current().browse.saved;
 	return `<header>${btn("explore", "‹ Explore")}${mark}${btn("profile", "My Mash")}</header><article class="saved"><h2>Saved <em>portraits.</em></h2>
- <p>${ids.length ? "Fictional portraits saved for this Mash. Tap to view." : "Save a portrait in Explore to see it here."}</p>
+ <p>${ids.length ? "Tap a portrait to see it beside your first Mash." : "Save a portrait in Explore to see it here."}</p>
  <div class="savedGrid">${ids.map((id) => `<div><button data-action="inspect:${id}"><img loading="lazy" src="${library[id].path}" alt="Open saved portrait ${ids.indexOf(id) + 1}"></button>${btn(`remove:${id}`, "Remove")}</div>`).join("")}</div>${primary("explore", "Back to Explore")}</article>`;
 }
 
@@ -472,7 +503,7 @@ function content() {
 		case "start":
 			return `${header("home", "Home")}<article class="start"><h2>Go with <em>instinct.</em></h2><div class="strip">${introPhotos.map(photo).join("")}</div><h3>Two faces at a time.</h3><p>Tap the one who’s more your type. After 20 pairs, meet your Mash.</p><p class="note">All ${library.length} women are fictional, AI-generated adults. Your choices stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
 		case "settings":
-			return `${header("collection", "My Mashes").replace(btn("settings", "Settings"), "<span></span>")}<article><h2>Settings</h2><p>Choices, editions, saved portraits and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
+			return `${header("collection", "My Mashes").replace(btn("settings", "Settings"), "<span></span>")}<article><h2>Settings</h2><p>Choices, editions, Explore feedback, saved portraits and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
 		case "report":
 			return report();
 	}
@@ -706,6 +737,38 @@ document.onclick = (event) => {
 		m = current();
 	if (a.startsWith("vote")) return vote(Number(a.at(-1)), b);
 	switch (a) {
+		case "trace": {
+			const { m, e, index } = viewing(),
+				o = signature(m, index).patterns[+i];
+			if (!o) return;
+			const active = b.getAttribute("aria-pressed") !== "true";
+			root.querySelectorAll(".trace button").forEach((el) => {
+				el.setAttribute("aria-pressed", String(active && el === b));
+			});
+			const c = root.querySelector("canvas")!,
+				ctx = c.getContext("2d")!,
+				size = c.width;
+			ctx.clearRect(0, 0, size, size);
+			fingerprint(ctx, e.w, size);
+			root.querySelector(".trace p")!.textContent = active
+				? `The ring marks the part shaped by ${o.label}. You chose that side in ${o.hits} of ${o.evidence.length} clear contrasts.`
+				: "";
+			if (active) {
+				const [x, y] = point(e.w, o.axis / e.w.length, 1);
+				ctx.beginPath();
+				ctx.arc(
+					size * (0.5 + x),
+					size * (0.5 + y),
+					size * 0.034,
+					0,
+					Math.PI * 2,
+				);
+				ctx.strokeStyle = "#6b1e3a";
+				ctx.lineWidth = 7;
+				ctx.stroke();
+			}
+			return;
+		}
 		case "jump": {
 			const dest = root.querySelector<HTMLElement>(`.${i}`);
 			if (dest) {
@@ -726,14 +789,14 @@ document.onclick = (event) => {
 		case "inspect":
 			if (m.browse.saved.includes(+i))
 				dialog(
-					`<img src="${library[+i].revealPath}" alt="Saved fictional AI portrait">`,
+					`<div class="side"><div>${photo(m.editions[0].portrait)}First Mash</div><div><img src="${library[+i].revealPath}" alt="Saved fictional AI portrait">Saved</div></div>`,
 				);
 			return;
 		case "remove":
 			if (m.browse.saved.includes(+i)) bookmark(m, +i);
 			break;
 		case "bookmark": {
-			if (sequence(m, 1)[0] !== +i) return;
+			if (visible(m) !== +i) return;
 			bookmark(m, +i);
 			const saved = m.browse.saved.includes(+i);
 			b.setAttribute("aria-pressed", String(saved));
@@ -743,9 +806,35 @@ document.onclick = (event) => {
 			save();
 			return;
 		}
+		case "destination":
+			d.active = +i;
+			returnScroll = 0;
+			d.page = j;
+			break;
+		case "rate":
+			react(m, +i, +j === 1 ? 1 : -1);
+			root
+				.querySelectorAll<HTMLButtonElement>('[data-action^="rate:"]')
+				.forEach((el) => {
+					el.setAttribute(
+						"aria-pressed",
+						String(
+							Number(el.dataset.action!.split(":")[2]) ===
+								m.browse.feedback[+i],
+						),
+					);
+				});
+			root.querySelector(".exControls p")!.textContent = m.browse.feedback[+i]
+				? "Explore adjusted · Tap again to undo"
+				: "Feedback removed · Your Mash is unchanged";
+			save();
+			return;
+		case "backplate":
+			if (m.browse.back < m.browse.passed.length) m.browse.back++;
+			break;
 		case "next":
-			if (d.page !== "explore" || sequence(m, 1)[0] !== +i) return;
-			m.browse.passed.push(+i);
+			if (d.page !== "explore") return;
+			advance(m, +i);
 			break;
 		case "pair": {
 			const v = viewing().history[Number(i) - 1];
@@ -853,10 +942,50 @@ document.onclick = (event) => {
 	}
 	render();
 };
+function turn(direction: number) {
+	if (modal.open || d.page !== "explore") return;
+	root
+		.querySelector<HTMLButtonElement>(
+			direction > 0 ? '[data-action^="next:"]' : "[data-action=backplate]",
+		)
+		?.click();
+}
+let startY: number | undefined,
+	lastWheel = 0;
+root.addEventListener(
+	"touchstart",
+	(e) => {
+		startY =
+			e.touches.length === 1 && (e.target as Element).closest(".plate")
+				? e.touches[0].clientY
+				: undefined;
+	},
+	{ passive: true },
+);
+root.addEventListener("touchend", (e) => {
+	if (startY === undefined) return;
+	const diff = startY - e.changedTouches[0].clientY;
+	startY = undefined;
+	if (Math.abs(diff) > 48) turn(diff);
+});
+root.addEventListener(
+	"wheel",
+	(e) => {
+		if (!(e.target as Element).closest(".plate") || e.ctrlKey) return;
+		const now = performance.now();
+		if (now - lastWheel > 350 && Math.abs(e.deltaY) > 8) turn(e.deltaY);
+		lastWheel = now;
+	},
+	{ passive: true },
+);
 document.onkeydown = (e) => {
 	if (e.repeat || modal.open) return;
-	if (d.page === "explore" && e.key === "ArrowRight") {
-		root.querySelector<HTMLButtonElement>('[data-action^="next:"]')?.click();
+	if (
+		d.page === "explore" &&
+		["ArrowRight", "ArrowUp", "ArrowDown", "ArrowLeft"].includes(e.key)
+	) {
+		e.preventDefault();
+		turn(["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 1);
 		return;
 	}
 	if (d.page !== "play") return;

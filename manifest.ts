@@ -1,4 +1,5 @@
-export const libraryVersion = "casting-3";
+import { atlas } from "./atlas.ts";
+export const libraryVersion = "casting-4";
 export const representation = "depth-1";
 const sheets = [
 	"b28af008",
@@ -31,7 +32,30 @@ const additions = [
 	37, 38, 40, 41, 44, 46, 48, 51, 52, 54, 55, 1, 2, 6, 7, 11, 13, 15, 18, 20,
 	23, 27, 28, 30, 33, 36, 39, 43, 45, 50, 53,
 ];
-export const library = Array.from({ length: 104 }, (_, id) => {
+export const library = Array.from({ length: 104 + atlas.length }, (_, id) => {
+	if (id >= 104) {
+		const { pool, sheet, cell } = atlas[id - 104];
+		return {
+			id,
+			identityId: `casting-${id}`,
+			setId: "women",
+			path: `/portraits/${id}.webp`,
+			width: 264,
+			height: 400,
+			revealPath: `/portraits/full/${id}.webp`,
+			revealWidth: 324,
+			revealHeight: 490,
+			crop: {
+				insetPixels: 9,
+				verticalInsetPixels: 11,
+				sourceWidth: 341,
+				sourceHeight: 512,
+			},
+			reserved: pool === "reserve",
+			visualRef: `${representation}/${id}`,
+			provenance: `OpenAI ImageGen fictional adult exec-${sheet}, cell ${cell}`,
+		};
+	}
 	const original = id < 16;
 	const position =
 		id >= 52
@@ -57,5 +81,14 @@ export const library = Array.from({ length: 104 }, (_, id) => {
 	};
 });
 export const ids = library.map((p) => p.id);
-export const casting = ids.filter((i) => !library[i].reserved);
-export const reserve = ids.filter((i) => library[i].reserved);
+export const casting = ids.slice(0, 104).filter((i) => !library[i].reserved);
+export const reserve = ids.slice(0, 104).filter((i) => library[i].reserved);
+
+export const editorial = ids.filter(
+	(i) => atlas[i - 104]?.pool === "editorial",
+);
+export const studio = ids.filter(
+	(i) => !library[i].reserved && !editorial.includes(i),
+);
+export const unseen = ids.filter((i) => library[i].reserved);
+export const browsePool = studio.concat(editorial);

@@ -1,10 +1,11 @@
-import { casting, library, reserve } from "./manifest.ts";
+import { studio, unseen, casting, library, reserve } from "./manifest.ts";
 import { features as original, depth } from "./visuals.ts";
 import { binary, type Vote } from "./legacy.ts";
 export { binary, type Vote };
 export const dot = (a: number[], b: number[]) =>
 	a.reduce((s, x, i) => s + x * b[i], 0);
-function model(features: number[][], modern: boolean) {
+function model(features: number[][], modern: boolean, expanded = false) {
+	const candidatesForDiscovery = expanded ? studio : casting;
 	const value = (w: number[], i: number) => dot(w, features[i]);
 	const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 	const difference = (a: number, b: number) =>
@@ -48,12 +49,14 @@ function model(features: number[][], modern: boolean) {
 		seed: number,
 		h: Vote[],
 		challenge: Vote[] | null = null,
-		pool = modern ? casting : casting.filter((i) => i < 40),
+		pool = modern ? candidatesForDiscovery : casting.filter((i) => i < 40),
 		priorTests: Vote[] = [],
 	) {
 		const all = priorTests.concat(h, challenge ?? []);
 		const last = all.at(-1)?.pair.map(identity) ?? [];
-		const candidates = pool.filter((i) => !library[i].reserved);
+		const candidates = pool.filter(
+			(i) => candidatesForDiscovery.includes(i) && !library[i].reserved,
+		);
 		if (new Set(candidates.map(identity)).size < 3)
 			throw Error("Need three comparison identities");
 		const w = replay(h),
@@ -136,7 +139,7 @@ function model(features: number[][], modern: boolean) {
 		const w = replay(h),
 			choices = h.filter(binary).length;
 		const seen = new Set(h.flatMap((v) => v.pair.map(identity)));
-		const eligible = reserve.filter(
+		const eligible = (expanded ? unseen : reserve).filter(
 			(id) => (modern || id < 52) && !seen.has(identity(id)),
 		);
 		if (!eligible.length) throw Error("No unseen identity available");
@@ -176,3 +179,4 @@ export function rays(w: number[]) {
 				),
 	);
 }
+export const universe = model(depth, true, true);

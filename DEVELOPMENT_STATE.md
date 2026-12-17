@@ -1,4 +1,27 @@
-# FaceMash AI V4.7 — Signature
+# FaceMash AI V4.8 — The Universe
+
+[Anonymous V4.8 sandbox](https://facemash-48-0a05e2a7a9caa0d9.whiggins1515.chatgpt.site/) · [Recording](docs/v48/discovery.mp4) · [Review and research](docs/v48/) · [Casting](docs/v48/CASTING.md)
+
+Branch development/v4.8-the-universe from ceb97a514a08d823e50859729d8b1885ef5a04bc. Earlier sections describe their own releases. The separate static preview requests no indexing. It has a fresh origin and cannot read older preview storage. Anyone with its URL can retrieve the fictional portraits. No production change or merge.
+
+## Source map and compatibility
+
+- index.html, style.css and main.ts implement the local Vite app. The first twenty pairs, Snap, tile progress, reveal, profile, Signature, exports and optional ten-pair refinement retain their order. Entry and comparisons remain light. My Mashes offers direct per-Mash Explore and Saved access. Read Me remains an optional experiment.
+- manifest.ts partitions the 243 entries. atlas.ts gives immutable IDs 104–242 by offset, source and quality. visuals.ts and geometry.ts supply depth-1. tools/geometry.py reruns extraction. The original 104 rows and all old files remain intact. 137 studio, 65 reserve, 41 editorial. Studio and editorial feed Explore, which excludes promotional, pending, formal and challenge exposures plus previously passed photos. Reserve is segregated across all normal browsing. Novelty is per Mash, with possible repeats across independent Mashes and editions.
+- engine.ts adds universe for casting-4 with unchanged ridge fit and expanded selection and result pools. Casting-3 retains 72 and 32. legacy.ts and the v2 engine serve earlier histories. store.ts migrates schemas 1–4 to 5 in facemash-v3. Old bookmarks and passes survive. Casting-3 stays pinned during refinement. The previous v2 to v3 upgrade still leads to casting-3. The V4.7 seed 425 regression reproduces every pair and result 46. Do not downgrade schema 5 in place.
+- explore.ts stores per-Mash version 1 feedback keyed by photo, a pinned frontier, a passed list, backward offset and independent saves. One photo per identity for now. Feedback is optional and reversible. Positive and negative examples locally increase or decrease similar-photo rank. No synthetic pairs. Refining replaces the underlying latest prediction for future browsing, while feedback remains local to that Mash. No synchronization, tracking or dwell signal. The static host can see ordinary image requests. Browser data can be lost when cleared. Exported PNGs and private research files require separate deletion.
+- identity.ts supplies receipts and the indexed contour formula. main.ts draws a temporary ring for supported dimensions. No rarity tier or scientific population estimate. No social backend or generated romantic profiles. See docs/SIGNATURE.md.
+- research/ is offline and excluded from dist. No founder responses, raw source sheets, credentials or generated site archives belong in Git. Optional founder file generation was smoke-tested. No human judgments collected.
+
+## Verification
+
+28 Node tests, typecheck, lint, Vite build and both reference hashes passed. Both browser suites passed in disposable Chromium contexts including all 134 eligible Explore photos in one fixture. The published URL returned HTTP 200 anonymously and completed 20 picks, Signature preview, feedback and advancement. Mobile emulation covers touch and small screens. Native iOS Safari, OS sharing, device memory pressure and long-term retention remain unverified.
+
+Portrait directory size including filesystem directory entries rose from 13.13 to 22.57 MB. Production JS 22.79 kB gzip. One 390 × 844 loopback Chromium entry load 219 ms, four portrait resources and roughly 566 kB total resource transfer excluding document. New full-size decode after load median 4.2 ms over 20 photos. Seed 425 median click to incoming comparison over 19 transitions rose from 221 to 232 ms and synchronous handler from 1.4 to 2.3 ms. Two 12-step Explore runs had median click to first sampled decoded image 12.65 and 7.2 ms, maximum 21.1 ms, excluding motion. The app holds at most 14 prepared image references and warms one Explore successor. Browser cache, DOM and GPU allocations are separate. These single-machine samples cannot predict mobile network performance.
+
+---
+
+## Historical V4.7 — Signature
 
 [Open the no-login preview](https://facemash-47-0fce69167ecaaecd.whiggins1515.chatgpt.site/) · [Recording](docs/v47/discovery.mp4) · [Screens](docs/v47/) · [Research and release gate](docs/SIGNATURE.md)
 

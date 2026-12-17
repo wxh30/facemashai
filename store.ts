@@ -1,6 +1,13 @@
-import { result, v2, type Vote } from "./engine.ts";
-import { casting, ids, libraryVersion, representation } from "./manifest.ts";
-const browsing = () => ({ passed: [] as number[], saved: [] as number[] });
+import { universe, result, v2, type Vote } from "./engine.ts";
+import { browsePool, ids, libraryVersion, representation } from "./manifest.ts";
+const browsing = () => ({
+	version: 1,
+	feedback: {} as Record<number, 1 | -1>,
+	back: 0,
+	pin: null as number | null,
+	passed: [] as number[],
+	saved: [] as number[],
+});
 export function fresh() {
 	return {
 		id: crypto.randomUUID(),
@@ -26,20 +33,31 @@ const old = {
 	representation: "review-1",
 };
 export function refine(m: Mash) {
-	Object.assign(m, { version: 3, libraryVersion, representation });
+	if (m.version !== 3)
+		Object.assign(m, {
+			version: 3,
+			libraryVersion: "casting-3",
+			representation,
+		});
 	m.target += 10;
 }
-export function edition(h: Vote[], version = 3) {
+export function edition(h: Vote[], version = 3, cast: string = libraryVersion) {
 	return {
-		...(version === 2 ? v2.result : result)(h),
+		...(version === 2
+			? v2.result
+			: cast === libraryVersion
+				? universe.result
+				: result)(h),
 		count: h.length,
 		id: crypto.randomUUID(),
-		...(version === 2 ? old : { version, libraryVersion, representation }),
+		...(version === 2
+			? old
+			: { version, libraryVersion: cast, representation }),
 		time: Date.now(),
 	};
 }
 export const blank = () => ({
-	schema: 4,
+	schema: 5,
 	...({} as { view?: string }),
 	page: "home",
 	active: 0,
@@ -49,7 +67,7 @@ export function parse(raw: string | null) {
 	if (!raw) return blank();
 	const d: ReturnType<typeof blank> = JSON.parse(raw);
 	if (
-		![1, 2, 3, 4].includes(d.schema) ||
+		![1, 2, 3, 4, 5].includes(d.schema) ||
 		!Array.isArray(d.list) ||
 		![
 			"home",
@@ -71,11 +89,33 @@ export function parse(raw: string | null) {
 		throw Error();
 	for (const m of d.list) {
 		if (d.schema < 4) m.browse = browsing();
+		if (d.schema === 4)
+			m.browse = {
+				...browsing(),
+				passed: m.browse.passed,
+				saved: m.browse.saved,
+			};
+		const { feedback, back, pin, passed } = m.browse;
+		if (
+			m.browse.version !== 1 ||
+			!Number.isInteger(back) ||
+			back < 0 ||
+			back > passed.length ||
+			(pin !== null && !browsePool.includes(pin)) ||
+			!feedback ||
+			Array.isArray(feedback) ||
+			typeof feedback !== "object" ||
+			Object.entries(feedback).some(
+				([k, v]) =>
+					!browsePool.includes(+k) || String(+k) !== k || ![1, -1].includes(v),
+			)
+		)
+			throw Error();
 		for (const list of [m.browse.passed, m.browse.saved]) {
 			if (
 				!Array.isArray(list) ||
 				new Set(list).size !== list.length ||
-				list.some((id) => !casting.includes(id))
+				list.some((id) => !browsePool.includes(id))
 			)
 				throw Error();
 		}
@@ -119,7 +159,7 @@ export function parse(raw: string | null) {
 		}
 		if (d.page === "studio") d.page = "profile";
 	}
-	d.schema = 4;
+	d.schema = 5;
 	return d;
 }
 export function remove(d: ReturnType<typeof blank>, reset: boolean) {

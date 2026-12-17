@@ -17,3 +17,7 @@ Pattern strips show up to three distinct supporting picks. The receipt component
 [Scroll](v47/study-scroll.jpg) and [chapters](v47/study-chapters.jpg) are two 390 × 844 composition studies with the same real application assets. The chapter study gives the photo more space but adds a decision before the artwork and would need a return control. The selected scroll keeps the portrait, patterns, artwork, receipts and continuation in one edition. Three local links skip directly to sections. A persistent collection link keeps exit nearby. On desktop the portrait stays beside the reading column. On short phones, interpretation and sharing may still require a scroll.
 
 The ivory export pairs the original logo with the preserved contour drawing. It omits portrait, date, identifiers, coefficients, history and classification. The selected edition number and comparison count remain.
+
+## V4.8 — The Universe
+
+The full-viewport reveal stays distinct from the contained Explore image. Compare the [ivory page](v47/explore390.jpg) with the [new phone view](v48/explore390.jpg) and [desktop layout](v48/explore1440.jpg). Deep plum #190F16 isolates the photograph in Explore. Ivory supports the unchanged mark and lavender marks explicit selections. Headings distinguish studio and location. Controls sit outside the image. Saved returns to ivory with a [paired view](v48/alongside.jpg). My Mashes groups direct destinations by discovery, keeping the game and reveal free of a persistent tab bar. Keep both original reference PNGs unchanged.

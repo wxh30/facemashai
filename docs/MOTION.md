@@ -33,3 +33,7 @@ The extra segment bar was removed. The reversible mark, accessible counter, Snap
 ## V4.7 Signature
 
 The reveal keeps its original timing and one primary action. On entering the viewport the artwork opens outward over 650 ms. IntersectionObserver disconnects after entry and on navigation. Reduced motion shows the final canvas immediately. The effect only clips the display and does not change drawing commands or the PNG. See [recorded journey](v47/discovery.mp4).
+
+## V4.8 — The Universe
+
+Keep the existing Snap, assembly and reveal timing including skip. Review frames 0–6 in docs/v48 and the [continuous recording](v48/discovery.mp4). Explore uses vertical swipes over 48 CSS pixels on the photograph, wheel steps, arrow keys or visible controls. Each decoded photo enters over 210 ms from 16 px below. Reduced motion omits the entrance. Movement is discrete, with no inertia or timed auto-advance. There is no drag-follow animation. Feedback updates the selected control in place.

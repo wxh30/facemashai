@@ -1,4 +1,5 @@
-import os
+import os, subprocess,json
+reserved=set(json.loads(subprocess.check_output(["node","--input-type=module","-e","import{unseen}from './manifest.ts';console.log(JSON.stringify(unseen))"])))
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -11,7 +12,7 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v47/'+name+'.jpg',quality=86)
+  p.screenshot(path='docs/v48/'+name+'.jpg',quality=86)
  def click(a):
   if a in ["read","report"] and not p.locator(".experiment[open]").count():p.locator(".experiment summary").click()
   p.locator('[data-action="'+a+'"]').first.click()
@@ -67,9 +68,9 @@ with sync_playwright() as pw:
  assert state()['page']=='collection' and len(state()['list'][0]['editions'])==1
  replay_final();size(844,390);p.wait_for_timeout(2000);size(390,844)
  assert p.locator('.cover').bounding_box()['height']==844
- m=state()['list'][0];e=m['editions'][0];reserved=set(range(40,52))|set(range(84,104));assert e['portrait'] in reserved and all(not reserved.intersection(v['pair']) for v in m['events'])
+ m=state()['list'][0];e=m['editions'][0];assert e['portrait'] in reserved and all(not reserved.intersection(v['pair']) for v in m['events'])
  size(1440,900);shot('desktop-reveal');size(390,844)
- assert p.locator('.cover>img').evaluate('(el)=>el.naturalWidth')==500
+ assert p.locator('.cover>img').evaluate('(el)=>el.naturalWidth')==(500 if e["portrait"]<104 else 324)
  size(844,390);shot('rotation');size(390,844)
  p.reload();p.wait_for_timeout(150);shot('reveal');click('profile');p.reload();shot('discovery')
  assert len(p.locator('.proof figure').all())==3
@@ -80,7 +81,7 @@ with sync_playwright() as pw:
  assert p.locator('dialog .picked img').get_attribute('src')==p.locator('.proof img').first.get_attribute('src')
  click('close');assert state()['list'][0]==m
  for w,h in [(375,812),(430,932),(320,568),(1440,900),(390,844)]:
-  size(w,h);p.screenshot(path=f'docs/v47/discovery{w}.jpg',full_page=True)
+  size(w,h);p.screenshot(path=f'docs/v48/discovery{w}.jpg',full_page=True)
  p.locator('.continuation .primary').scroll_into_view_if_needed();shot('continuation')
  click('jump:spread');shot('profile')
  def export(kind,name):
@@ -88,14 +89,14 @@ with sync_playwright() as pw:
   p.locator("dialog [data-action=download]").wait_for(timeout=15000)
   with p.expect_download() as file:click('download')
   assert file.value.suggested_filename.endswith('.png')
-  file.value.save_as('docs/v47/'+name+'.png')
+  file.value.save_as('docs/v48/'+name+'.png')
   click('close')
  def full(name):
   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-  p.screenshot(path='docs/v47/'+name+'.jpg',full_page=True,quality=90)
+  p.screenshot(path='docs/v48/'+name+'.jpg',full_page=True,quality=90)
  full('profile-full')
  click("jump:signature");p.wait_for_timeout(780);shot('signature')
- p.locator('.signature').screenshot(path='docs/v47/signature.png')
+ p.locator('.signature').screenshot(path='docs/v48/signature.png')
  before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
  export('share','portrait-share')
  export('art','signature-share')
@@ -113,18 +114,18 @@ with sync_playwright() as pw:
  click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');p.locator('.evolution').screenshot(path='docs/v47/refinement.jpg')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v48/refinement.jpg')
  click('collection');full('collection')
  saved=state()['list']
  click('edition:0:0');p.reload();full('historical')
  assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
  export('share','historical-share')
- assert open('docs/v47/portrait-share.png','rb').read()==open('docs/v47/historical-share.png','rb').read()
+ assert open('docs/v48/portrait-share.png','rb').read()==open('docs/v48/historical-share.png','rb').read()
  click('jump:signature');p.wait_for_timeout(250);shot('historical-signature');p.reload();assert 'Edition 01' in p.inner_text('body') or 'EDITION 01' in p.inner_text('body')
  assert not p.locator('[data-action=refine]').count()
  assert state()['list']==saved
  export('art','archived-art')
- assert open('docs/v47/signature-share.png','rb').read()==open('docs/v47/archived-art.png','rb').read()
+ assert open('docs/v48/signature-share.png','rb').read()==open('docs/v48/archived-art.png','rb').read()
  for w,h in [(375,812),(430,932),(320,568)]:
   size(w,h);shot('profile'+str(w))
  size(390,844);click('collection')
@@ -146,7 +147,7 @@ with sync_playwright() as pw:
  p.get_by_text('Portrait unavailable').wait_for()
  p.unroute_all();click("reload");p.locator(".game").wait_for()
  p.evaluate("""() => { const d=JSON.parse(localStorage["facemash-v3"]),m=d.list[0]; d.page="cover";m.pending=null;d.schema=1;m.version=1;m.tests=[];m.target=20;m.events=m.events.slice(0,20).map(v=>({...v,pair:[1,2]}));m.editions=[{version:1,id:"original",portrait:1,count:20,choices:20,w:Array(16).fill(0),time:123}];localStorage["facemash-v3"]=JSON.stringify(d) }""")
- p.reload();assert state()["schema"]==4;click("profile"); click("refine");votes(10)
+ p.reload();assert state()["schema"]==5;click("profile"); click("refine");votes(10)
  assert [v["version"] for v in state()["list"][0]["editions"]]==[1,3]
  assert state()["list"][0]["editions"][0]["portrait"]==1
  click('profile');click('collection');click('edition:0:0');assert 'early edition' in p.inner_text('body')

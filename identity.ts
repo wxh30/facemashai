@@ -107,6 +107,7 @@ export function insights(e: Edition, h: Vote[]) {
 				return [];
 			return [
 				{
+					axis: k,
 					label: names[k][Number(weight > 0)],
 					hits: aligned.length,
 					support: aligned,

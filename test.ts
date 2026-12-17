@@ -160,7 +160,7 @@ test("legacy edition and pending challenge survive schema change and refinement"
 	};
 	const d = parse(JSON.stringify(raw)),
 		a = d.list[0];
-	assert.equal(d.schema, 4);
+	assert.equal(d.schema, 5);
 	assert.deepEqual(a.editions[0], previous);
 	assert.ok(a.legacyChallenge);
 	assert.equal(a.pending?.prediction, 1);
@@ -172,8 +172,8 @@ test("legacy edition and pending challenge survive schema change and refinement"
 	);
 });
 test("complete, distinct identities and reveal files", () => {
-	assert.equal(new Set(library.map((p) => p.identityId)).size, 104);
-	assert.equal(features.length, 104);
+	assert.equal(new Set(library.map((p) => p.identityId)).size, library.length);
+	assert.equal(features.length, library.length);
 	for (const p of library) {
 		assert.equal(features[p.id].length, 8);
 		const data = readFileSync(`public${p.revealPath}`);
@@ -262,7 +262,7 @@ import { refine } from "./store.ts";
 test("Depth coverage, evidence and exposure", () => {
 	assert.equal(casting.length, 72);
 	assert.equal(reserve.length, 32);
-	assert.equal(depth.length, 104);
+	assert.equal(depth.length, library.length);
 	for (const x of depth) {
 		assert.equal(x.length, 12);
 		assert.ok(x.every((n) => Number.isFinite(n) && Math.abs(n) <= 0.5));
@@ -542,4 +542,99 @@ test("Experimental distances reproduce and abstain for sparse, one-sided and con
 	for (const side of [0, 1])
 		assert.ok(!stable(h.map((v) => ({ ...v, answer: side }))));
 	assert.ok(!stable(h.concat(h.map((v) => ({ ...v, answer: 1 - v.answer })))));
+});
+
+import { advance, react, visible } from "./explore.ts";
+import { universe } from "./engine.ts";
+import { studio, unseen, editorial, browsePool } from "./manifest.ts";
+import { atlas } from "./atlas.ts";
+
+test("Casting 4 partitions the atlas and protects unseen portraits", () => {
+	assert.deepEqual(
+		[library.length, studio.length, unseen.length, editorial.length],
+		[243, 137, 65, 41],
+	);
+	assert.equal(
+		new Set([...studio, ...unseen, ...editorial]).size,
+		library.length,
+	);
+	assert.ok(atlas.every((a) => /^[012]{8}$/.test(a.row) && a.spread < 1.5));
+	const h: Vote[] = [];
+	for (let i = 0; i < 30; i++) {
+		const { pair } = universe.select(425, h);
+		assert.ok(pair.every((id) => studio.includes(id)));
+		h.push({ ...event(i % 2), pair });
+	}
+	assert.ok(h.some((v) => v.pair.some((id) => id >= 104)));
+	assert.ok(unseen.includes(universe.result(h).portrait));
+	assert.ok(browsePool.every((i) => !unseen.includes(i)));
+});
+test("Schema 4 keeps V4.7 pair sequence, portrait, saved discovery and refinement casting", () => {
+	const m = fresh();
+	m.libraryVersion = "casting-3";
+	m.seed = 425;
+	const fixture = [
+		[82, 33],
+		[32, 64],
+		[12, 75],
+		[71, 78],
+		[73, 56],
+		[65, 3],
+		[55, 63],
+		[79, 6],
+		[28, 68],
+		[74, 15],
+		[81, 36],
+		[37, 2],
+		[29, 19],
+		[53, 26],
+		[83, 76],
+		[23, 13],
+		[21, 22],
+		[17, 62],
+		[1, 10],
+		[0, 5],
+	];
+	for (const pair of fixture) {
+		assert.deepEqual(select(m.seed, m.events).pair, pair);
+		m.events.push({ ...event(m.events.length % 2), pair });
+	}
+	m.editions.push(edition(m.events, 3, m.libraryVersion));
+	assert.equal(m.editions[0].portrait, 46);
+	const id = sequence(m, 1)[0];
+	bookmark(m, id);
+	const old = { ...m, browse: { passed: [id], saved: [id] } };
+	const migrated = parse(JSON.stringify({ ...blank(), schema: 4, list: [old] }))
+		.list[0];
+	assert.deepEqual(migrated.browse.saved, [id]);
+	refine(migrated);
+	assert.equal(migrated.libraryVersion, "casting-3");
+	assert.ok(sequence(migrated).every((i) => casting.includes(i) && i !== id));
+});
+test("Explicit signals are reversible, independent of bookmarks, movement and archived fits", () => {
+	const m = taste(1),
+		initial = structuredClone(m),
+		id = visible(m)!;
+	const base = sequence(m, 12);
+	bookmark(m, id);
+	assert.deepEqual(sequence(m, 12), base);
+	react(m, id, 1);
+	assert.equal(visible(m), id);
+	const liked = sequence(m, 12);
+	react(m, id, -1);
+	assert.notDeepEqual(sequence(m, 12), liked);
+	react(m, id, -1);
+	assert.deepEqual(sequence(m, 12), base);
+	advance(m, id);
+	assert.deepEqual(m.browse.feedback, {});
+	m.browse.back++;
+	react(m, id, 1);
+	const d = parse(
+		JSON.stringify({ ...blank(), page: "explore", list: [m, taste(-1)] }),
+	);
+	assert.equal(visible(d.list[0]), id);
+	assert.deepEqual(d.list[1].browse.feedback, {});
+	assert.deepEqual({ ...m, browse: initial.browse }, initial);
+	d.list[0].browse.feedback[40] = 1;
+	assert.throws(() => parse(JSON.stringify(d)));
 });

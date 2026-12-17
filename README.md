@@ -1,4 +1,12 @@
-# FaceMash AI V4.7 — Signature
+# FaceMash AI V4.8 — The Universe
+
+[Anonymous V4.8 sandbox](https://facemash-48-0a05e2a7a9caa0d9.whiggins1515.chatgpt.site/) · [Recording](docs/v48/discovery.mp4) · [Review and research](docs/v48/) · [Casting](docs/v48/CASTING.md)
+
+Use Node 24, npm ci, npm run dev. The Vite client requires localhost or HTTPS for Web Crypto. No account or API keys. Run npm run typecheck, npm run lint, npm test, npm run build and sha256sum -c docs/references/SHA256SUMS. Serve with python -m http.server 4173 --bind 127.0.0.1 -d dist. In a second terminal run python browser.py and python explore_browser.py with Python Playwright and /usr/bin/chromium. The scripts replace review captures in docs/v48. Run node research/universe.ts for the offline study. Read DEVELOPMENT_STATE.md for schema compatibility and limits. The V4.7 material below is historical.
+
+---
+
+## Historical V4.7 — Signature
 
 20 choices. Meet your Mash. Refine it forever.
 

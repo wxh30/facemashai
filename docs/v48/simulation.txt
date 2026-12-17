@@ -1,0 +1,17 @@
+universe-1 seeds 24 holdout pairs 496 2080 studio 137
+scenario | old fit, new fit (same holdout), new fit larger holdout | independent new-fit agreement small, large | expanded exploratory fraction
+shape 0.879 0.897 0.89 0.913 0.906 0
+style 0.823 0.873 0.878 0.873 0.885 0.208
+mixed 0.842 0.868 0.853 0.892 0.885 0
+modes 0.765 0.766 0.731 0.849 0.827 0.042
+noise 0.785 0.797 0.778 0.749 0.734 0.167
+weak 0.592 0.579 0.567 0.53 0.53 0.542
+conflict 0.57 0.585 0.568 0.601 0.592 1
+abstain 0.802 0.812 0.79 0.86 0.846 0
+random 0.522 0.438 0.447 0.483 0.475 0.458
+left 0.51 0.542 0.532 0.57 0.558 0.625
+Mixed first photo negative / neutral / positive. Each triple = mean squared distance from first, pair diversity, editorial count (next ten) [
+  1.625, 1.533, 5,
+  1.075, 1.213, 5,
+  0.744,  0.94, 5
+]
