@@ -16,7 +16,7 @@ with sync_playwright() as pw:
  def shot(name):
   p.wait_for_timeout(210)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v46/'+name+'.jpg',quality=90)
+  p.screenshot(path='docs/v47/'+name+'.jpg',quality=90)
  def plate(i):
   img=p.locator('.plate img');img.wait_for()
   assert img.evaluate('(i)=>i.naturalWidth')==500
@@ -33,10 +33,21 @@ with sync_playwright() as pw:
     assert ('Neither' if v['answer']==3 else 'Too close') in rec.inner_text()
  p.evaluate("(d)=>localStorage.setItem('facemash-v3',JSON.stringify(d))",initial);p.reload()
  shot('navigation')
- p.locator('.patterns').screenshot(path='docs/v46/patterns.jpg')
+ click('jump:signature');p.wait_for_timeout(760);shot('signature-evidence')
+ assert p.locator('.signature canvas').is_visible() and state()==m
+ for w,h in [(320,568),(375,812),(430,932),(844,390),(1440,900)]:
+  p.set_viewport_size(dict(width=w,height=h));click('jump:signature');shot('art'+str(w))
+ p.set_viewport_size(dict(width=390,height=844));click('jump:spread')
+ assert p.evaluate('scrollY')==0
+ p.evaluate('''()=>{let d=JSON.parse(localStorage['facemash-v3']),m=d.list[0];m.events.forEach(v=>v.answer=3);Object.assign(m.editions[0],{w:Array(12).fill(0),choices:0,exploratory:true,portrait:40});localStorage['facemash-v3']=JSON.stringify(d)}''')
+ p.emulate_media(reduced_motion='reduce');p.reload();click('jump:signature');shot('taking-shape')
+ assert 'Taking shape' in p.inner_text('body') and not p.locator('.unfold').count()
+ p.evaluate("(d)=>localStorage.setItem('facemash-v3',JSON.stringify(d))",initial);p.reload()
+ p.emulate_media(reduced_motion='no-preference')
+ p.locator('.patterns').screenshot(path='docs/v47/patterns.jpg')
  p.locator('.observation summary').first.tap()
  check(p.locator('.observation').first.locator('.record'),fixture['patterns'][0]['evidence'])
- p.locator('.record').first.screenshot(path='docs/v46/comparison.jpg')
+ p.locator('.record').first.screenshot(path='docs/v47/comparison.jpg')
  p.locator('.archive .records summary').tap()
  records=p.locator('.archive .record')
  check(records,m['events'])

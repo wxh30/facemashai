@@ -11,3 +11,9 @@ The story borrows the idea of turning individual moments into a narrative from [
 Explore is a finite photographic sequence. A single contained portrait keeps the full crop at phone and desktop sizes. The counter refers to this Mash’s current collection. Bookmark and Next sit within thumb reach, and Right Arrow advances. Saved portraits open separately from edition history. A bookmark has no effect on learning.
 
 Pattern strips show up to three distinct supporting picks. The receipt component keeps the original order and combines a lavender frame with a checkmark and text. A tie or Neither labels the round without marking a winner. The profile keeps the artwork and prediction experiment in closed disclosures. The full-resolution reveal remains independent of browsing.
+
+## V4.7 Signature
+
+[Scroll](v47/study-scroll.jpg) and [chapters](v47/study-chapters.jpg) are two 390 × 844 composition studies with the same real application assets. The chapter study gives the photo more space but adds a decision before the artwork and would need a return control. The selected scroll keeps the portrait, patterns, artwork, receipts and continuation in one edition. Three local links skip directly to sections. A persistent collection link keeps exit nearby. On desktop the portrait stays beside the reading column. On short phones, interpretation and sharing may still require a scroll.
+
+The ivory export pairs the original logo with the preserved contour drawing. It omits portrait, date, identifiers, coefficients, history and classification. The selected edition number and comparison count remain.

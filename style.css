@@ -1594,3 +1594,187 @@ dialog canvas {
 		margin-top: 0;
 	}
 }
+/* Signature — one saved edition, from photograph to contours. */
+.resultbar {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: var(--cream);
+	border-bottom: 1px solid var(--line);
+}
+.resultbar header {
+	padding-block: max(4px, env(safe-area-inset-top)) 4px;
+}
+.resultbar .logo {
+	width: 43px;
+}
+.identity {
+	padding-bottom: max(46px, env(safe-area-inset-bottom));
+}
+.identity .spread {
+	grid-template-columns: 47% 1fr;
+	margin-top: 16px;
+}
+.spread img,
+.feature img {
+	border-radius: 0;
+}
+.identity h2 {
+	line-height: 1.01;
+	margin: 0;
+	font-size: clamp(33px, 10.8vw, 54px);
+}
+.identity h2 em {
+	display: block;
+}
+.identity nav {
+	border-block: 1px solid var(--line);
+	display: flex;
+	justify-content: space-between;
+	margin: 20px 0 0;
+}
+.identity nav button {
+	padding-inline: 4px;
+	font-size: 14px;
+}
+.identity .patterns {
+	border: 0;
+	padding-top: 0;
+	margin-top: 24px;
+}
+.identity section,
+.spread {
+	scroll-margin-top: calc(70px + env(safe-area-inset-top));
+	outline: none;
+}
+.identity .signature {
+	text-align: center;
+	padding: 32px 16px 0;
+	margin-inline: -10px;
+	border-top: 4px double var(--line);
+}
+.signature small {
+	justify-content: center;
+}
+.signature h3 {
+	font-size: clamp(34px, 10.6vw, 54px);
+	margin: 12px 0 0;
+}
+.signature canvas {
+	display: block;
+	max-width: 400px;
+	margin: -6px auto;
+}
+.signature h4 {
+	font: italic 500 26px Playfair;
+	letter-spacing: -0.035em;
+	margin: 8px 0;
+}
+.signature p,
+.continuation p {
+	font-size: 15px;
+	line-height: 1.5;
+}
+.signature details {
+	margin-top: 16px;
+	padding: 0;
+	border: none;
+}
+.signature summary {
+	line-height: 44px;
+	font-size: 14px;
+}
+.unfold {
+	animation: unfold 0.65s ease-out both;
+}
+@keyframes unfold {
+	from {
+		clip-path: circle(10%);
+		opacity: 0.42;
+	}
+	to {
+		clip-path: circle(65%);
+		opacity: 1;
+	}
+}
+.archive .proof button {
+	width: 100%;
+	padding: 0;
+}
+.archive .proof span {
+	display: block;
+	margin: 9px 0;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.09em;
+}
+.continuation .outline {
+	margin-top: 12px;
+}
+.continuation .note {
+	text-align: center;
+}
+.volume button.feature {
+	display: grid;
+	width: 100%;
+	padding: 0;
+	text-align: left;
+	grid-template-columns: 43% 1fr;
+	font-size: 14px;
+	line-height: 1.8;
+}
+.feature strong {
+	display: block;
+	font: 500 42px Playfair;
+	letter-spacing: -0.05em;
+	margin: 6px 0 14px;
+}
+.volume .feature small {
+	font-size: 11px;
+}
+.volume .feature:hover strong {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+}
+
+@media (min-width: 1000px) {
+	.identity {
+		width: min(94%, 1000px);
+		display: grid;
+		grid-template-columns: 40% 1fr;
+		gap: 6%;
+		align-items: start;
+	}
+	.frontispiece {
+		position: sticky;
+		top: 80px;
+	}
+	.identity .spread {
+		display: block;
+	}
+	.identity .spread img {
+		width: auto;
+		height: min(46dvh, 450px);
+		margin-bottom: 16px;
+	}
+	.identity h2 em {
+		display: inline;
+	}
+	.identity .patterns {
+		margin: 0;
+	}
+	.identity .signature canvas {
+		max-width: min(100%, 42dvh);
+	}
+}
+@media (max-width: 365px) {
+	.identity .signature {
+		padding: 24px 0 0;
+	}
+	.identity .signature h3 {
+		font-size: 32px;
+	}
+	.identity .signature canvas {
+		max-width: 43dvh;
+	}
+}

@@ -498,3 +498,48 @@ test("Pattern examples are aligned choices and receipts retain exceptions", () =
 		h.filter((v) => depth[v.pair[0]][1] !== depth[v.pair[1]][1]).length,
 	);
 });
+import { signature } from "./identity.ts";
+import { detector, probes, stable } from "./research/signature.ts";
+test("Signature binds the archived prefix, leaves history untouched and abstains on weak evidence", () => {
+	const m = taste(1),
+		copy = structuredClone(m);
+	const first = signature(m, 0);
+	assert.deepEqual(m, copy);
+	assert.equal(first.classification, null);
+	assert.equal(first.edition, m.editions[0].id);
+	m.events.push(...Array(10).fill(event(3)));
+	m.editions.push(edition(m.events));
+	assert.deepEqual(signature(m, 0), first);
+	for (const answer of [2, 3]) {
+		const sparse = fresh();
+		sparse.events = Array(20).fill(event(answer));
+		sparse.editions.push(edition(sparse.events));
+		assert.equal(signature(sparse, 0).heading, "Taking shape");
+		assert.equal(signature(sparse, 0).classification, null);
+		assert.ok(!stable(sparse.events));
+	}
+});
+test("A common result does not define a common Signature", () => {
+	const a = taste(1),
+		e = a.editions[0];
+	const other = a.events
+		.map((v, i) => {
+			const h = structuredClone(a.events);
+			h[i].answer = 1 - v.answer;
+			return edition(h);
+		})
+		.find((x) => x.portrait === e.portrait && x.w.some((z, k) => z !== e.w[k]));
+	assert.ok(other);
+	assert.notDeepEqual(probes(other.w), probes(e.w));
+	assert.notDeepEqual(point(other.w, 0.3, 0.6), point(e.w, 0.3, 0.6));
+});
+test("Experimental distances reproduce and abstain for sparse, one-sided and contradictory histories", () => {
+	const h = taste(1).events;
+	const x = probes(learn(h)),
+		ref = [x, probes(learn(h.slice(0, 8))), probes(learn([]))];
+	assert.equal(detector(ref)(x), detector(structuredClone(ref))(x));
+	assert.ok(!stable(h.slice(0, 10)));
+	for (const side of [0, 1])
+		assert.ok(!stable(h.map((v) => ({ ...v, answer: side }))));
+	assert.ok(!stable(h.concat(h.map((v) => ({ ...v, answer: 1 - v.answer })))));
+});

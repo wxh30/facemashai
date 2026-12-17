@@ -10,7 +10,7 @@ import {
 	storyPicks,
 	tally,
 	change,
-	insights,
+	signature,
 	snapshot,
 	type Edition,
 } from "./identity.ts";
@@ -282,7 +282,7 @@ function cover() {
 	return `<section class="cover ${animate ? "motion" : ""}"><img alt="Your fictional portrait" src="${library[e.portrait].revealPath}">${animate ? `<div class="flight">${mark}</div>` : ""}
 <div class="caption" ${animate ? "inert" : ""}><small>Edition ${pad(m.editions.length)} · ${volatile ? "Temporary" : "Saved in My Mashes"} · Fictional AI portrait</small><h1>Meet your <em>Mash.</em></h1>
 <p>${e.choices === 0 ? "No direct picks. This is a sample, not a prediction." : e.exploratory || e.choices < 5 ? "An exploratory pick. Refine for a clearer pattern." : e.count === 20 ? "Twenty choices. One discovery." : "Ten more choices shaped this edition."}</p>
-${compatible(m) ? primary("explore", `Explore more portraits ${arrow}`) : primary("story", "See my story")}<div class="row">${compatible(m) ? btn("story", "Story") : ""}${btn("profile", "Patterns")}${btn("refine", "Refine")}${btn("share", "Share")}</div></div>
+${primary("profile", `See my discovery ${arrow}`)}<div class="row">${btn("share", "Share portrait")}</div></div>
 ${btn("collection", "‹ &nbsp; My Mashes", "leave")}
 ${animate ? btn("skip", "Skip motion", "skip") : ""}</section>`;
 }
@@ -309,65 +309,50 @@ function compare(a: Edition, b: Edition, index: number) {
 	const { same, pattern } = change(a, b);
 	return `<section class="evolution"><small>Ten more comparisons</small><h3>${same ? "Your Mash stayed the same." : "A new portrait emerged."}</h3><div class="duo">${[a, b].map((e, _i) => btn(`edition:${index}:${d.list[index].editions.indexOf(e)}`, `${photo(e.portrait)}Edition ${pad(d.list[index].editions.indexOf(e) + 1)}`)).join("")}</div><p>${pattern}</p></section>`;
 }
-function story() {
-	const { m, e, history, index } = viewing(),
-		picks = storyPicks(e, history);
-	const pattern = insights(e, history)[0],
-		latest = index === m.editions.length - 1;
-	const lastTest = m.tests.at(-1);
-	const free =
-		latest &&
-		!m.pending &&
-		m.events.length === m.target &&
-		(!lastTest || lastTest.length === 10);
-	const back = free && current() === m;
-	return `${header(back ? "cover" : "profile", back ? "My Mash" : "Profile")}<article class="story">
- <small>Edition ${pad(index + 1)} &nbsp; / &nbsp; ${date(e.time)}</small>
- <h2>Your choices.<br><em>Your discovery.</em></h2>
- ${
-		picks.length
-			? `<div class="proof">${picks.map((p) => `<figure><button data-action="pair:${p.round}" aria-label="See both portraits from round ${p.round}"><img src="${library[p.id].path}" alt=""><span>Round ${pad(p.round)}</span></button></figure>`).join("")}</div>
- <p>Tap a pick to revisit the pair.<br><span>${e.choices} direct ${e.choices === 1 ? "pick" : "picks"} · ${tally(history).ties} tied · ${tally(history).neither} neither</span></p>`
-			: ""
- }
- <div class="discovered"><img alt="Your fictional AI portrait" src="${library[e.portrait].revealPath}"><div><small>Edition ${pad(index + 1)}</small><h3>Your<br><em>Mash.</em></h3><span>Fictional AI portrait</span></div></div>
- <p>${!e.choices ? "You made no direct picks. This edition is a sample." : e.exploratory || e.choices < 5 ? "This is an exploratory pick. Your choices haven’t established a clear pattern." : pattern ? `In ${pattern.hits} of ${pattern.evidence.length} picks with a clear difference, the portrait you chose had <em>${pattern.label}</em>. Other details varied too.` : e.version === 1 ? "This early edition reflects your original portrait choices." : "Your Mash reflects the full set of choices. No clear pattern to highlight yet."}</p>
- ${back && compatible(m) ? primary("explore", "Explore more portraits") : ""}${free ? btn("refine", "Refine · 10 more choices", "back") : ""}
- <div class="row">${btn("share", "Share edition", "underline")}${btn("profile", "Profile & all picks", "underline")}</div>
- ${btn("collection", "My Mashes")}</article>`;
-}
 function profile() {
 	const { m, e, history: h, index, previous } = viewing(),
 		i = d.list.indexOf(m);
 	const archived = index < m.editions.length - 1,
-		observations = insights(e, h),
 		test = m.tests.at(-1);
-	const title = archived ? "From the archive" : "Your profile";
 	const ongoing = m.pending || m.events.length < m.target;
 	const challenge = test && test.length < 10;
-	return `${header()}<article class="identity">
- <div class="folio"><small>Mash ${pad(i + 1)} · Edition ${pad(index + 1)}</small><time>${date(e.time)}</time></div>
- <h2>${title}</h2>
- <div class="spread"><img src="${library[e.portrait].revealPath}" alt="Fictional portrait, edition ${index + 1}"><div><small>${archived ? "Saved edition" : "Latest edition"}</small><strong>${e.count}</strong> comparisons<p>${e.choices} direct picks</p>${btn("share", "Share edition", "underline")}</div></div>
- ${archived ? primary(`edition:${i}:${m.editions.length - 1}`, "View latest edition") : ongoing ? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement") : m === current() && compatible(m) ? primary("explore", `Explore more portraits ${arrow}`) : ""}
- ${!archived && !ongoing ? btn("refine", "Refine · 10 choices for a new edition", "back") : ""}
- ${archived || m !== current() ? btn(`open:${d.active}`, "‹ Back to active Mash", "back") : ""}
- ${!archived && !ongoing && m.version === 2 ? "<p>Refining uses the new model. Your saved editions stay unchanged.</p>" : ""}
- ${btn("story", "See my discovery story", "underline")}<section class="patterns"><h3>Your visual patterns</h3>
+	const picks = storyPicks(e, h);
+	const { patterns: observations, heading, reading } = signature(m, index);
+	return `<div class="resultbar">${header()}</div><article class="identity"><div class="frontispiece">
+<div class="folio"><small>${archived ? "From the archive" : `Mash ${pad(i + 1)}`} · Edition ${pad(index + 1)}</small><time>${date(e.time)}</time></div>
+<div class="spread"><img src="${library[e.portrait].revealPath}" alt="Your fictional AI portrait"><div><h2>Your <em>Mash.</em></h2><p>${e.count} comparisons<br>${e.choices} direct picks</p>${btn("share", "Share portrait", "underline")}</div></div>
+<nav aria-label="This edition">${btn("jump:patterns", "Patterns")}${btn("jump:signature", "Signature")}${btn("jump:archive", "Choices")}</nav></div><div class="chapters">
+<section class="patterns"><h3>Your visual patterns</h3>
  ${observations.map((o) => `<div class="observation"><h4>${o.label}</h4><div class="strip">${o.examples.map(photo).join("")}</div><p>In ${o.hits} of ${o.evidence.length} direct picks with a clear difference, you chose the portrait with ${o.label}.</p>${receipts(o.evidence, false, "See all relevant pairs", h)}</div>`).join("")}
  <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No clear pattern yet. We only highlight details that recur across several different picks."}</p></section>
- ${previous ? compare(previous, e, i) : ""}
- <section class="archive"><h3>Your discovery</h3><p>${e.count} comparisons · ${tally(h).ties} ties · ${tally(h).neither} neither</p>
- ${receipts(h)}
- <details class="print"><summary>Attraction fingerprint · Artwork</summary><canvas width="960" height="960" aria-label="Abstract artwork from this edition’s saved preferences"></canvas>
- <p>Abstract art drawn from this edition’s recorded preferences.</p>${btn("art", "Share fingerprint", "underline")}</details>
- ${!archived && !ongoing ? `<details class="experiment"><summary>Read Me · Prediction experiment</summary><p>Can FaceMash predict your next ten picks? Your Mash stays frozen.</p>${btn("read", "Play Read Me", "outline")}${test?.length === 10 ? btn("report", "Last result") : ""}</details>` : ""}
- ${btn("collection", "My Mashes", "outline")}</section></article>`;
+<section class="signature" tabindex="-1"><small>FaceMash AI &nbsp; / &nbsp; Edition ${pad(index + 1)}</small>
+<h3>Your <em>Signature.</em></h3>
+<canvas width="960" height="960" role="img" aria-label="Contour artwork from your recorded choices in edition ${index + 1}"></canvas>
+<h4>${heading}</h4><p>${reading}</p>
+${primary("art", "Share Signature")}
+<details><summary>How to read the lines</summary><p>The shape comes from the balance of your saved preferences. As that balance shifts, the contours bend and the marks move. The same edition always draws the same artwork.</p><p>This is a portrait of your choices. Its complexity doesn’t measure how rare your taste is.</p></details></section>
+<section class="archive"><h3>Your <em>choices.</em></h3>
+${picks.length ? `<div class="proof">${picks.map((p) => `<figure><button data-action="pair:${p.round}" aria-label="Revisit round ${p.round}"><img src="${library[p.id].path}" alt=""><span>Round ${pad(p.round)}</span></button></figure>`).join("")}</div>` : ""}
+<p class="note">${e.choices} direct picks · ${tally(h).ties} ties · ${tally(h).neither} neither</p>
+${receipts(h)}</section>
+${previous ? compare(previous, e, i) : ""}
+<section class="continuation"><h3>${archived ? "More editions" : "What’s next?"}</h3>
+${
+	archived
+		? primary(`edition:${i}:${m.editions.length - 1}`, "Latest edition")
+		: ongoing
+			? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement")
+			: `
+<p>Ten more choices create a new edition. This one stays yours.</p>
+${m.version === 2 ? "<p>Refining uses the newer model.</p>" : ""}
+${primary("refine", "Refine my Mash")}
+${compatible(m) ? `${btn("explore", "Explore more portraits", "outline")}<p class="note">Browse without changing this Mash.</p>` : ""}
+<details class="experiment"><summary>Read Me · Prediction experiment</summary><p>Can FaceMash predict your next ten picks? Your Mash stays frozen.</p>${btn("read", "Play Read Me", "outline")}${test?.length === 10 ? btn("report", "Last result") : ""}</details>`
+}
+${btn("jump:spread", "↑ Back to my Mash", "back")}</section></div></article>`;
 }
 function collection() {
-	const order = d.list
-		.map((_, i) => i)
-		.sort((a, b) => Number(b === d.active) - Number(a === d.active));
+	const order = d.list.map((_, i) => i);
 	return `${header("home", "Home")}<article class="gallery43"><div class="folio"><h2>My Mashes</h2>${btn("start", "+ New Mash", "underline")}</div>
  <p class="note">A new Mash starts fresh. Refining adds an edition to the same discovery.</p>
  ${
@@ -380,32 +365,24 @@ function collection() {
 				const unfinished = read || m.events.length < m.target;
 				const action = read
 					? `Resume Read Me · ${test.length}/10`
-					: unfinished
-						? `Resume ${e ? "refinement" : "discovery"} · ${m.events.length}/${m.target}`
-						: i === d.active
-							? "View profile"
-							: "Make active & view";
-				return `<section class="volume"><div class="folio"><small>${i === d.active ? "Active · " : ""}Mash ${pad(i + 1)}</small><time>${date(m.created)}</time></div>
- ${e ? `<div class="feature">${photo(e.portrait)}<div><small>Latest edition</small><h3>Nº ${pad(m.editions.length)}</h3><p>${e.count} comparisons<br>${date(e.time)}</p>${unfinished || i !== d.active ? btn(`edition:${i}:${m.editions.length - 1}`, "View edition", "underline") : ""}</div></div>` : "<h3>Discovery in progress</h3>"}
- ${e && i === d.active && compatible(m) && !unfinished ? btn("explore", "Explore portraits", "outline") : ""}${primary(`open:${i}`, action)}${e && !unfinished ? btn(`continue:${i}`, "Refine my Mash", "back") : ""}
- ${
-		m.editions.length > 1
-			? `<h3>Earlier editions</h3><div class="sheet">${m.editions
-					.slice(0, -1)
-					.map((v, j) =>
-						btn(
-							`edition:${i}:${j}`,
-							photo(v.portrait) +
-								"Edition " +
-								pad(j + 1) +
-								"<br>" +
-								date(v.time),
-						),
-					)
-					.join("")}</div>`
-			: ""
- }
- <details><summary>Manage Mash ${pad(i + 1)}</summary>${btn(`reset:${i}`, "Reset")}${btn(`delete:${i}`, "Delete")}</details></section>`;
+					: `Resume ${e ? "refinement" : "discovery"} · ${m.events.length - (e?.count ?? 0)}/${e ? 10 : 20}`;
+				return `<section class="volume"><div class="folio"><small>Mash ${pad(i + 1)}</small><time>${date(m.created)}</time></div>
+${e ? btn(unfinished ? `edition:${i}:${m.editions.length - 1}` : `open:${i}`, `${photo(e.portrait)}<span><small>Latest edition</small><strong>Nº ${pad(m.editions.length)}</strong>${e.count} comparisons<br>My discovery →</span>`, "feature") : "<h3>Discovery in progress</h3>"}
+${unfinished ? primary(`open:${i}`, action) : ""}
+${
+	m.editions.length > 1
+		? `<h3>Earlier editions</h3><div class="sheet">${m.editions
+				.slice(0, -1)
+				.map((v, j) =>
+					btn(
+						`edition:${i}:${j}`,
+						`${photo(v.portrait)}Edition ${pad(j + 1)}<br>${date(v.time)}`,
+					),
+				)
+				.join("")}</div>`
+		: ""
+}
+ <details><summary>Reset or delete</summary>${btn(`reset:${i}`, "Reset")}${btn(`delete:${i}`, "Delete")}</details></section>`;
 			})
 			.join("") || "<h3>Your collection is empty.</h3>"
  }</article>`;
@@ -413,7 +390,7 @@ function collection() {
 function report() {
 	const h = viewing().m.tests.at(-1) ?? [],
 		r = tally(h);
-	return `${header("profile", "Profile")}<article class="report"><small>Read Me · ${h.length} of 10</small><h2>${!r.complete ? "Still in play" : !r.eligible ? "No direct picks" : "How did I do?"}</h2>
+	return `${header("profile", "My Mash")}<article class="report"><small>Read Me · ${h.length} of 10</small><h2>${!r.complete ? "Still in play" : !r.eligible ? "No direct picks" : "How did I do?"}</h2>
  ${r.complete && r.eligible ? `<div class="result">${r.correct}<em> / ${r.eligible}</em></div><p>FaceMash predicted ${r.correct} of your ${r.eligible} direct picks.</p>` : ""}
  <p>${r.ties} ties and ${r.neither} neither responses excluded. ${r.complete && !r.eligible ? "No score this time." : "Only direct picks count."}</p>
  ${!r.complete ? primary("play", "Resume Read Me") : r.eligible ? primary("score", "Share result") : ""}
@@ -485,8 +462,7 @@ function content() {
 			return home();
 		case "play":
 			return play();
-		case "story":
-			return story();
+
 		case "cover":
 			return cover();
 		case "profile":
@@ -509,11 +485,15 @@ function save() {
 		volatile = true;
 	}
 }
+let entrance: IntersectionObserver | undefined;
+let returnScroll = 0;
 function render() {
+	entrance?.disconnect();
+	if (d.page === "story") d.page = "profile";
 	const focus = document.activeElement?.getAttribute("data-action");
-	if (!["profile", "report", "story"].includes(d.page)) delete d.view;
+	if (!["profile", "report"].includes(d.page)) delete d.view;
 	if (
-		["profile", "report", "cover", "story"].includes(d.page) &&
+		["profile", "report", "cover"].includes(d.page) &&
 		!current()?.editions.length &&
 		!d.list.some((m) => m.editions.some((e) => e.id === d.view))
 	)
@@ -542,14 +522,31 @@ function render() {
 			"<strong>Storage unavailable. Temporary session only.</strong>",
 		);
 	const canvas = root.querySelector("canvas");
-	if (canvas)
+	if (canvas) {
 		fingerprint(canvas.getContext("2d")!, viewing().e.w, canvas.width);
+		if (
+			!matchMedia("(prefers-reduced-motion: reduce)").matches &&
+			"IntersectionObserver" in window
+		) {
+			entrance = new IntersectionObserver(
+				([item], obs) => {
+					if (item.isIntersecting) {
+						canvas.classList.add("unfold");
+						obs.disconnect();
+					}
+				},
+				{ threshold: 0.12 },
+			);
+			entrance.observe(canvas);
+		}
+	}
 	if (d.page === "play" && focus?.startsWith("vote"))
 		root
 			.querySelector<HTMLElement>(`[data-action="${focus}"]`)
 			?.focus({ preventScroll: true });
 	else root.focus({ preventScroll: true });
-	window.scrollTo(0, 0);
+	window.scrollTo(0, d.page === "profile" ? returnScroll : 0);
+	if (d.page === "profile") returnScroll = 0;
 }
 function dialog(html: string) {
 	modal.innerHTML = html + btn("close", "Close");
@@ -562,7 +559,7 @@ async function share(kind: string) {
 	if (kind === "score" && (!r.complete || !r.eligible)) return;
 	shareFile = undefined;
 	dialog(
-		`<div class="formats">${kind === "score" ? "Read Me" : btn("share", "Portrait", kind === "share" ? "selected" : "") + btn("art", "Fingerprint", kind === "art" ? "selected" : "")}</div><canvas width="1080" height="1920" aria-label="Image preview"></canvas><div class="send" role="status">Preparing preview…</div>`,
+		`<div class="formats">${kind === "score" ? "Read Me" : btn("share", "Portrait", kind === "share" ? "selected" : "") + btn("art", "Signature", kind === "art" ? "selected" : "")}</div><canvas width="1080" height="1920" aria-label="Image preview"></canvas><div class="send" role="status">Preparing preview…</div>`,
 	);
 	const canvas = modal.querySelector("canvas")!,
 		ctx = canvas.getContext("2d")!;
@@ -612,13 +609,27 @@ async function share(kind: string) {
 			ctx.textAlign = "right";
 			ctx.fillText(`${e.count} COMPARISONS`, 1018, 1881);
 		} else if (kind === "art") {
-			line("My attraction", 250, "500 108px Playfair");
-			line("fingerprint", 398, "italic 500 140px Playfair");
+			ctx.drawImage(badge, 485.5, 68, 109, 127.5);
+			line("F A C E M A S H    A I", 252, "500 30px Inter");
+			ctx.fillStyle = "#D6C8FF";
+			ctx.fillRect(430, 318, 220, 5);
+			line("My Signature.", 531, "italic 500 142px Playfair");
 			ctx.save();
-			ctx.translate(0, 445);
+			ctx.translate(0, 515);
 			fingerprint(ctx, e.w, 1080);
 			ctx.restore();
-			line("A pattern drawn from my choices", 1570, "italic 500 52px Playfair");
+			line(
+				e.choices ? "A portrait of my choices" : "A starting shape",
+				1615,
+				"500 57px Playfair",
+			);
+			ctx.fillStyle = "#D8C7B8";
+			ctx.fillRect(106, 1710, 868, 2);
+			line(
+				`EDITION   ${pad(index + 1)}     /     ${e.count} COMPARISONS`,
+				1803,
+				"500 31px Inter",
+			);
 		} else {
 			line("Read Me", 374, "italic 500 164px Playfair", ivory);
 			line("I made the choices.", 538, "500 60px Playfair", ivory);
@@ -641,24 +652,22 @@ async function share(kind: string) {
 			ctx.fillStyle = ivory;
 			ctx.fillRect(0, 1633, 1080, 287);
 		}
-		if (kind !== "share") {
+		if (kind === "score") {
 			ctx.drawImage(badge, 485.5, 1658, 109, 127.5);
-			line(
-				kind === "score"
-					? "FACEMASH AI   /   READ ME"
-					: `FACEMASH AI   /   EDITION ${pad(index + 1)}   /   ${date(e.time)}`,
-				1850,
-				label,
-			);
+			line("FACEMASH AI   /   READ ME", 1850, label);
 		}
 		const blob = await new Promise<Blob | null>((resolve) =>
 			canvas.toBlob(resolve, "image/png"),
 		);
 		if (!blob) throw Error();
 		if (!canvas.isConnected) return;
-		shareFile = new File([blob], `FaceMash-${kind}-${pad(index + 1)}.png`, {
-			type: "image/png",
-		});
+		shareFile = new File(
+			[blob],
+			`FaceMash-${kind === "art" ? "Signature" : kind}-${pad(index + 1)}.png`,
+			{
+				type: "image/png",
+			},
+		);
 		const native = navigator.canShare?.({ files: [shareFile] });
 		modal.querySelector(".send")!.innerHTML =
 			(native ? primary("native", "Share image") : "") +
@@ -697,6 +706,23 @@ document.onclick = (event) => {
 		m = current();
 	if (a.startsWith("vote")) return vote(Number(a.at(-1)), b);
 	switch (a) {
+		case "jump": {
+			const dest = root.querySelector<HTMLElement>(`.${i}`);
+			if (dest) {
+				dest.tabIndex = -1;
+				dest.focus({ preventScroll: true });
+				if (i === "spread") window.scrollTo(0, 0);
+				else dest.scrollIntoView({ block: "start" });
+			}
+			return;
+		}
+		case "explore":
+			if (d.page === "profile") {
+				returnScroll = window.scrollY;
+				d.active = d.list.indexOf(viewing().m);
+			}
+			d.page = "explore";
+			break;
 		case "inspect":
 			if (m.browse.saved.includes(+i))
 				dialog(
@@ -760,11 +786,7 @@ document.onclick = (event) => {
 			d.view = d.list[+i].editions[+j].id;
 			d.page = "profile";
 			break;
-		case "continue":
-			d.active = +i;
-			refine(current());
-			d.page = "play";
-			break;
+
 		case "begin":
 			d.list.unshift(fresh());
 			d.active = 0;
@@ -780,7 +802,7 @@ document.onclick = (event) => {
 			break;
 		case "read":
 		case "refine": {
-			if (d.page === "profile" || d.page === "report" || d.page === "story")
+			if (d.page === "profile" || d.page === "report")
 				d.active = d.list.indexOf(viewing().m);
 			const m = current();
 			if (!m.pending && m.events.length === m.target) {
@@ -850,7 +872,7 @@ root.addEventListener(
 		if (
 			e.target instanceof HTMLImageElement &&
 			e.target.src.includes("/portraits/") &&
-			["cover", "play", "story"].includes(d.page)
+			["cover", "play"].includes(d.page)
 		) {
 			unavailable();
 		}

@@ -1,3 +1,21 @@
+# V4.7 · Your taste has a signature
+
+Finish the personal result before suggesting another activity. A Mash is the photographic recommendation. Signature translates this edition’s recorded preference vector into art. Patterns provide supporting and contrary examples. Rarity remains a research question. [Review the release gate](SIGNATURE.md).
+
+## Product references
+
+These are first-party descriptions, not independent performance tests.
+
+- [MyType](https://mytype.fyi/about) describes selecting faces from groups and comparing personal picks to broader preferences. Keep the two-photo rhythm and require genuine data before making collective comparisons.
+- [The Face Report](https://thefacereport.com/tools/find-your-type) describes six grids, adaptive replacements and a shareable result without signup. Retain direct access and sharing without scoring the person playing.
+- [Krillion FAQ](https://krillion.io/faq) describes word/name frequency in a familiarity database for some questions and language-model assistance plus manual review for others. Its special answer can also reflect editorial appeal. Those baselines do not translate to the frequency of human preferences.
+- [Tellingly](https://tellingly.com/) described voice stories when checked. I could not verify a prediction game there. [Paired](https://www.paired.com/) describes prompts and quizzes as conversation starters. Future Know My Type could invite a consensual guess followed by a comparison to a recorded pick. No relationship judgments.
+- [Spotify Wrapped Archive](https://engineering.atspotify.com/2026/3/inside-the-archive-2025-wrapped) selects specific listening moments. FaceMash uses actual early and late picks and local templates, with optional pair review.
+
+Future community distributions need voluntary participation, a defined reference cohort, sufficient independent participants, uncertainty, exposure correction and versioned assessment records. No consent for research is implied by playing. Keep the existing deferred roadmap below. Nothing here adds public rankings, real-person uploads or a social backend.
+
+---
+
 # V4.6 product and roadmap
 
 The twenty-choice discovery is complete at the reveal. Explore offers a limited selection based on an existing edition. Saving is private bookmarking. Refinement takes ten more comparisons and creates another edition. No social or research data is gathered.

@@ -29,3 +29,7 @@ The V4.1 cache still caps retained lookahead images at 14. Decoding overlaps fee
 ## V4.6
 
 The extra segment bar was removed. The reversible mark, accessible counter, Snap and aperture remain. Explore waits for the current image to decode and then preloads one successor. Next has no artificial pause. A short fade respects reduced motion. See [the touch recording](v46/discovery.mp4).
+
+## V4.7 Signature
+
+The reveal keeps its original timing and one primary action. On entering the viewport the artwork opens outward over 650 ms. IntersectionObserver disconnects after entry and on navigation. Reduced motion shows the final canvas immediately. The effect only clips the display and does not change drawing commands or the PNG. See [recorded journey](v47/discovery.mp4).

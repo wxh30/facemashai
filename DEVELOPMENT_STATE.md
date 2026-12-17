@@ -1,3 +1,41 @@
+# FaceMash AI V4.7 — Signature
+
+[Open the no-login preview](https://facemash-47-0fce69167ecaaecd.whiggins1515.chatgpt.site/) · [Recording](docs/v47/discovery.mp4) · [Screens](docs/v47/) · [Research and release gate](docs/SIGNATURE.md)
+
+Branch `development/v4.7-signature` continues 180cf8a. V4.5 led into story but split the interpretation across pages. V4.6 promoted Explore before and inside the profile. V4.7 gives the reveal one primary route, **See my discovery**. The saved portrait, pattern evidence, Signature and supporting pairs now belong to one edition. Explore and Read Me come after the result. Tap a collection portrait to open it or Resume to continue a pending session. Destructive actions still require confirmation.
+
+## Implementation
+
+- main.ts renders a single result, maps older story saves to that result and restores the return position from Explore during the session. Reload reopens the correct edition at the top. Opening an archived edition preserves the active session. Refinement and browsing use the intended latest Mash. The artwork is also available to older editions. The two layout studies and motion notes are in DESIGN.md and MOTION.md under docs.
+- identity.ts binds the existing contour function to the saved edition ID, version, coefficient vector and comparison prefix. The interpretation describes a supported pattern across halves when possible. It does not imply that a single feature caused a pick. Sparse, exploratory and empty histories retain art with qualified language. The artwork remains deterministic, independent of the research model. Classification and reference are null. Historical schemas and keys are unchanged. The old fingerprint export is now a 1080 × 1920 Signature, and the portrait export is preserved.
+- research/signature.ts is a standalone synthetic experiment. It is absent from the production bundle. The sensitivity and false-positive checks failed to support public rarity labels. No population rarity, human accuracy or repeat engagement was established.
+- No change to storage schema 4, game engine, visual features, original assets, Read Me predictions or finite Explore scheduler. No accounts, analytics, network inference or automatic sharing. A new preview origin starts empty. Anyone with the link can retrieve its bundled portraits.
+
+## Navigation audit
+
+Taps from a settled screen, excluding scroll and optional inspection. The V4.6 counts use its shortest available route.
+
+| Journey | V4.6 | V4.7 |
+|---|---:|---:|
+| Reveal to patterns | 1 | 1 |
+| Reveal to artwork | 2 | 1 by scrolling, 2 with jump |
+| Collection to a completed Mash | 1 | 1 |
+| Collection to archived edition | 1 | 1 |
+| Latest discovery to refinement | 1 | 1 |
+| Unfinished discovery to resume | 1 | 1 |
+| Reveal to Explore | 1 | 2 |
+| Completed analysis to Explore | 1 | 1 |
+
+Most routes already took one tap. The change is in priority and wording. Explore deliberately costs one additional tap from the reveal. The former five reveal actions have become one primary and a share link, plus collection access. The longer scroll can still be noticeable with two patterns or expanded receipts. The founder should assess whether the second discovery is compelling, especially with sparse evidence.
+
+## Checks
+
+A fresh mobile Chromium session received HTTP 200 and noindex without signing in, finished all 20 rounds and opened the hosted Signature export preview.
+
+Typecheck, lint, 25 Node tests, Vite build and both immutable PNG checks passed. The V4.6 Git archive matched all replay vectors and ordered pairs over 12 seeds through 30 choices and recommendations at 20 and 30. browser.py and explore_browser.py passed with synthetic sessions in Chromium. Tests include an inactive history, archived and current editions, two unfinished sessions, intended refinement, interrupted challenges, local bookmark persistence, exhaustion, image failure, reset and deletion. Archived portrait and Signature exports matched original PNG bytes. Browser request checks allowed only local origin and blob URLs. Simulation output matched a second run byte for byte. The mobile captures, comparison studies, desktop views and recording were visually inspected. Physical iPhone Safari, native share sheet and subjective consumer validation remain open.
+
+---
+
 # FaceMash AI V4.6 — Beyond the Reveal
 
 [No-login sandbox](https://facemash-46-964578ab66375e2e.whiggins1515.chatgpt.site/) · [Recording](docs/v46/discovery.mp4) · [Review captures](docs/v46/) · [Roadmap](docs/PRODUCT.md)

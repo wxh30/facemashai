@@ -109,6 +109,7 @@ export function insights(e: Edition, h: Vote[]) {
 				{
 					label: names[k][Number(weight > 0)],
 					hits: aligned.length,
+					support: aligned,
 					examples: [...new Set(aligned.map((v) => v.pair[v.answer]))].sort(
 						(a, b) => Math.sign(weight) * (features[b][k] - features[a][k]),
 					),
@@ -199,4 +200,45 @@ export function storyPicks(e: Edition, h: Vote[]) {
 		selected.push(pick);
 	}
 	return selected.sort((a, b) => a.round - b.round);
+}
+
+// Edition-bound descriptive reading. No population or reference-model inference.
+export function signature(m: Mash, index: number) {
+	const { e, history } = snapshot(m, index);
+	const patterns = insights(e, history);
+	const early = e.exploratory || e.choices < 5;
+	const heading = early
+		? "Taking shape"
+		: e.version === 1
+			? "An early edition"
+			: "Drawn from your choices";
+	let reading =
+		e.choices === 0
+			? "With no direct picks, these curves show the starting shape."
+			: early
+				? "This edition holds a first impression. More comparisons may bring a pattern into focus."
+				: e.version === 1
+					? "The contours follow your original portrait choices."
+					: "The curves combine your choices across the whole edition. No single detail stood out consistently.";
+	if (patterns.length) {
+		const o = patterns[0];
+		const halfway = Math.floor(history.length / 2);
+		const first = o.support.filter((v) => history.indexOf(v) < halfway).length;
+		reading =
+			first && first < o.hits
+				? `One thread runs through both halves of this edition. You picked portraits with ${o.label} in ${first} early and ${o.hits - first} later comparisons where that detail differed clearly.`
+				: `One detail in this edition was ${o.label}. Your picks leaned that way in ${o.hits} of ${o.evidence.length} comparisons with a clear difference.`;
+	}
+	return {
+		mash: m.id,
+		edition: e.id,
+		version: e.version,
+		representation: e.representation,
+		art: "contours-1",
+		reference: null,
+		classification: null,
+		heading,
+		reading,
+		patterns,
+	};
 }
