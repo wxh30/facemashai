@@ -31,6 +31,7 @@ export function edition(h: Vote[]) {
 }
 export const blank = () => ({
 	schema: 2,
+	...({} as { view?: string }),
 	page: "home",
 	active: 0,
 	list: [] as Mash[],

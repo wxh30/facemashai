@@ -1,6 +1,14 @@
+import {
+	fingerprint,
+	tally,
+	change,
+	insights,
+	snapshot,
+	type Edition,
+} from "./identity.ts";
 import { select as legacySelect } from "./legacy.ts";
 import { library } from "./manifest.ts";
-import { binary, result, select, rays, score, type Vote } from "./engine.ts";
+import { result, select, type Vote } from "./engine.ts";
 import { blank, parse, fresh, edition, remove } from "./store.ts";
 const root = document.querySelector("main") as HTMLElement,
 	modal = document.querySelector("dialog") as HTMLDialogElement;
@@ -260,44 +268,106 @@ ${primary("refine", `Refine my Mash${arrow}`)}<div class="row">${btn("profile", 
 ${btn("collection", "‹ &nbsp; My Mashes", "leave")}
 ${animate ? btn("skip", "Skip motion", "skip") : ""}</section>`;
 }
-function fingerprint(ctx: CanvasRenderingContext2D, w: number[], size: number) {
-	ctx.save();
-	ctx.translate(size / 2, size / 2);
-	rays(w).forEach((r, i) => {
-		ctx.rotate(Math.PI / 72);
-		ctx.fillStyle = ["#6B1E3A", "#A76A88", "#6B1E3A", "#D6C8FF"][i % 4];
-		ctx.fillRect(0, size * 0.13, size * 0.007, size * r * 0.39);
-	});
-	ctx.restore();
+function viewing() {
+	const m =
+		d.list.find((item) => item.editions.some((e) => e.id === d.view)) ??
+		current();
+	const i = m.editions.findIndex((e) => e.id === d.view);
+	return { m, ...snapshot(m, i < 0 ? m.editions.length - 1 : i) };
 }
-function receipts(h: Vote[], read = false) {
-	return `<details><summary>Comparison receipts (${h.length})</summary>${h.map((v, i) => `<div class="receipt">${pad(i + 1)} ${v.pair.map(photo).join("")}<span>${read ? `Predicted ${v.prediction ? "right" : "left"} · ` : ""}${["Picked left", "Picked right", "Tie", "Neither"][v.answer]}</span></div>`).join("")}</details>`;
+function receipts(
+	h: Vote[],
+	read = false,
+	title = "All comparisons",
+	source = h,
+) {
+	return `<details><summary>${title} · ${h.length}</summary>${h.map((v) => `<div class="receipt">${pad(source.indexOf(v) + 1)} ${v.pair.map(photo).join("")}<span>${read ? `Predicted ${v.prediction ? "right" : "left"} · ` : ""}${["Picked left", "Picked right", "Tie", "Neither"][v.answer]}</span></div>`).join("")}</details>`;
+}
+function compare(a: Edition, b: Edition, index: number) {
+	const { same, pattern } = change(a, b);
+	return `<section class="evolution"><small>Ten more comparisons</small><h3>${same ? "Your Mash stayed the same." : "A new portrait emerged."}</h3><div class="duo">${[a, b].map((e, _i) => btn(`edition:${index}:${d.list[index].editions.indexOf(e)}`, `${photo(e.portrait)}Edition ${pad(d.list[index].editions.indexOf(e) + 1)}`)).join("")}</div><p>${pattern}</p></section>`;
 }
 function profile() {
-	const m = current(),
-		e = m.editions.at(-1)!,
-		h = m.events.slice(0, e.count),
-		seen = h.filter((v) => v.pair.includes(e.portrait)),
-		wins = seen.filter((v) => v.pair[v.answer] === e.portrait);
-	return `${header()}<article><small>Edition ${pad(m.editions.length)} · ${date(e.time)}</small><h2>Your profile</h2><div class="duo">${photo(e.portrait)}<canvas width="640" height="640" aria-label="Abstract fingerprint"></canvas></div>
-<h3>Your attraction fingerprint</h3><p>${e.version === 1 ? "An abstract map of your original portrait choices." : "An abstract map of the visual patterns in your choices."}</p>
-<p>${e.choices} direct picks in ${e.count} comparisons. ${e.choices < 5 || e.exploratory ? "There’s little evidence yet. Try another round." : e.version === 2 ? "Your Mash comes from a separate set of portraits. Your choices shaped how we compared them." : `You picked this portrait ${wins.length} of the ${seen.length} times it appeared.`}</p>
-${receipts(h)}${primary("refine", "Refine my Mash · 10 more")}${btn("share", "Share edition")}
-<h3>Read Me</h3><p>Can your profile predict ten picks? Predictions lock before each choice. Your profile stays frozen.</p>${btn("read", "Play Read Me", "outline")}${m.tests.length ? btn("report", "Last score") : ""}</article>`;
+	const { m, e, history: h, index, previous } = viewing(),
+		i = d.list.indexOf(m);
+	const archived = index < m.editions.length - 1,
+		observations = insights(e, h),
+		test = m.tests.at(-1);
+	const title = archived ? "From the archive" : "Your profile";
+	const ongoing = m.pending || m.events.length < m.target;
+	const challenge = test && test.length < 10;
+	return `${header()}<article class="identity">
+ <div class="folio"><small>Mash ${pad(i + 1)} · Edition ${pad(index + 1)}</small><time>${date(e.time)}</time></div>
+ <h2>${title}</h2>
+ <div class="spread"><img src="${library[e.portrait].revealPath}" alt="Fictional portrait, edition ${index + 1}"><div><small>${archived ? "Saved edition" : "Latest edition"}</small><strong>${e.count}</strong> comparisons<p>${e.choices} direct picks</p>${btn("share", "Share edition", "underline")}</div></div>
+ ${archived ? primary(`edition:${i}:${m.editions.length - 1}`, "View latest edition") : ongoing ? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement") : primary("refine", "Refine my Mash · 10 more")}
+ ${archived || m !== current() ? btn(`open:${d.active}`, "‹ Back to active Mash", "back") : ""}
+ <section class="patterns"><h3>Your visual patterns</h3>
+ ${observations.map((o) => `<div class="observation"><p>You chose <em>${o.label}</em> in ${o.hits} of ${o.evidence.length} direct picks where that detail differed.</p>${receipts(o.evidence, false, "See the pairs", h)}</div>`).join("")}
+ <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No clear pattern yet. We only highlight details that recur across several different picks."}</p></section>
+ <section class="print"><small>Edition ${pad(index + 1)}</small><h3>Your attraction<br><em>fingerprint</em></h3><canvas width="960" height="960" aria-label="Abstract artwork from this edition’s saved preferences"></canvas>
+ <p>An abstract portrait of your choices. The curves trace ${e.version === 1 ? "your original portrait preferences" : "the balance of eight visual cues"} in this edition.</p>${btn("art", "Share fingerprint", "underline")}</section>
+ ${previous ? compare(previous, e, i) : ""}
+ ${!archived && !ongoing ? `<section class="challenge"><small>Ten pairs · One challenge</small><h3>Read <em>Me.</em></h3><p>Can FaceMash predict your next ten picks? Your profile stays frozen while you play.</p>${primary("read", "Play Read Me")}${test?.length === 10 ? btn("report", "Last result") : ""}</section>` : ""}
+ <section><h3>Your discovery</h3><p>${e.count} comparisons · ${tally(h).ties} ties · ${tally(h).neither} neither</p>
+ ${receipts(h)}${btn("collection", "My Mashes", "outline")}</section></article>`;
 }
 function collection() {
-	return `${header("home", "Home")}<article><h2>My Mashes</h2>${primary("start", "+ New Mash")}
-${d.list
-	.map((m, i) => {
-		const e = m.editions.at(-1);
-		return `<section class="item"><small>Mash ${pad(i + 1)} ${i === d.active ? " · Active" : ""} · ${date(m.created)}</small><h3>${m.events.length} comparisons · ${m.events.filter(binary).length} picks</h3>
-<div class="sheet">${m.editions.map((v, j) => btn(`edition:${i}:${j}`, `${photo(v.portrait)}Edition ${pad(j + 1)}<br>${v.count} rounds<br>${date(v.time)}`)).join("")}</div>
-${btn(`open:${i}`, !e || m.pending ? "Resume" : "Your profile", "outline")}${btn(`reset:${i}`, "Reset")}${btn(`delete:${i}`, "Delete")}</section>`;
-	})
-	.join("")}</article>`;
+	const order = d.list
+		.map((_, i) => i)
+		.sort((a, b) => Number(b === d.active) - Number(a === d.active));
+	return `${header("home", "Home")}<article class="gallery43"><div class="folio"><h2>My Mashes</h2>${btn("start", "+ New Mash", "underline")}</div>
+ <p class="note">A new Mash starts fresh. Refining adds an edition to the same discovery.</p>
+ ${
+		order
+			.map((i) => {
+				const m = d.list[i],
+					e = m.editions.at(-1),
+					test = m.tests.at(-1),
+					read = test && test.length < 10;
+				const unfinished = read || m.events.length < m.target;
+				const action = read
+					? `Resume Read Me · ${test.length}/10`
+					: unfinished
+						? `Resume ${e ? "refinement" : "discovery"} · ${m.events.length}/${m.target}`
+						: i === d.active
+							? "View profile"
+							: "Make active & view";
+				return `<section class="volume"><div class="folio"><small>${i === d.active ? "Active · " : ""}Mash ${pad(i + 1)}</small><time>${date(m.created)}</time></div>
+ ${e ? `<div class="feature">${photo(e.portrait)}<div><small>Latest edition</small><h3>Nº ${pad(m.editions.length)}</h3><p>${e.count} comparisons<br>${date(e.time)}</p>${unfinished || i !== d.active ? btn(`edition:${i}:${m.editions.length - 1}`, "View edition", "underline") : ""}</div></div>` : "<h3>Discovery in progress</h3>"}
+ ${primary(`open:${i}`, action)}${e && !unfinished ? btn(`continue:${i}`, "Refine my Mash", "back") : ""}
+ ${
+		m.editions.length > 1
+			? `<h3>Earlier editions</h3><div class="sheet">${m.editions
+					.slice(0, -1)
+					.map((v, j) =>
+						btn(
+							`edition:${i}:${j}`,
+							photo(v.portrait) +
+								"Edition " +
+								pad(j + 1) +
+								"<br>" +
+								date(v.time),
+						),
+					)
+					.join("")}</div>`
+			: ""
+ }
+ <details><summary>Manage Mash ${pad(i + 1)}</summary>${btn(`reset:${i}`, "Reset")}${btn(`delete:${i}`, "Delete")}</details></section>`;
+			})
+			.join("") || "<h3>Your collection is empty.</h3>"
+ }</article>`;
+}
+function report() {
+	const h = viewing().m.tests.at(-1) ?? [],
+		r = tally(h);
+	return `${header("profile", "Profile")}<article class="report"><small>Read Me · ${h.length} of 10</small><h2>${!r.complete ? "Still in play" : !r.eligible ? "No direct picks" : "How did I do?"}</h2>
+ ${r.complete && r.eligible ? `<div class="result">${r.correct}<em> / ${r.eligible}</em></div><p>FaceMash predicted ${r.correct} of your ${r.eligible} direct picks.</p>` : ""}
+ <p>${r.ties} ties and ${r.neither} neither responses excluded. ${r.complete && !r.eligible ? "No score this time." : "Only direct picks count."}</p>
+ ${!r.complete ? primary("play", "Resume Read Me") : r.eligible ? primary("score", "Share result") : ""}
+ ${r.complete ? btn("read", "Play again") : ""}${receipts(h, true, "Your picks & predictions")}</article>`;
 }
 function content() {
-	const m = current();
 	switch (d.page) {
 		case "home":
 			return home();
@@ -312,11 +382,9 @@ function content() {
 		case "start":
 			return `${header("home", "Home")}<article class="start"><h2>Before you begin</h2><div class="strip">${[4, 1, 2].map(photo).join("")}</div><h3>Women · ${library.length} portraits</h3><p>Our first collection features fictional, AI-generated adults. Pick who’s more your type in each pair.</p><p>Your choices stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
 		case "settings":
-			return `${header()}<article><h2>Settings</h2><p>Choices, editions and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
-		case "report": {
-			const h = m.tests.at(-1)!;
-			return `${header("profile", "Profile")}<article><small>Read Me · frozen predictions</small><h2>${score(h)} correct</h2><p>${h.filter((v) => !binary(v)).length} excluded. Only direct picks count. Ten rounds are a small sample.</p>${receipts(h, true)}${primary("score", "Preview score card")}</article>`;
-		}
+			return `${header("collection", "My Mashes").replace(btn("settings", "Settings"), "<span></span>")}<article><h2>Settings</h2><p>Choices, editions and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
+		case "report":
+			return report();
 	}
 	return home();
 }
@@ -329,6 +397,13 @@ function save() {
 }
 function render() {
 	const focus = document.activeElement?.getAttribute("data-action");
+	if (!["profile", "report"].includes(d.page)) delete d.view;
+	if (
+		["profile", "report", "cover"].includes(d.page) &&
+		!current()?.editions.length &&
+		!d.list.some((m) => m.editions.some((e) => e.id === d.view))
+	)
+		d.page = "collection";
 	root.innerHTML = content();
 	if (d.page === "play") {
 		const pending = current().pending;
@@ -337,7 +412,7 @@ function render() {
 		});
 	}
 	if (d.page === "profile" || d.page === "cover")
-		prepare(library[current().editions.at(-1)!.portrait].revealPath);
+		prepare(library[viewing().e.portrait].revealPath);
 
 	animate = false;
 	save();
@@ -348,7 +423,7 @@ function render() {
 		);
 	const canvas = root.querySelector("canvas");
 	if (canvas)
-		fingerprint(canvas.getContext("2d")!, current().editions.at(-1)!.w, 640);
+		fingerprint(canvas.getContext("2d")!, viewing().e.w, canvas.width);
 	if (d.page === "play" && focus?.startsWith("vote"))
 		root
 			.querySelector<HTMLElement>(`[data-action="${focus}"]`)
@@ -360,52 +435,102 @@ function dialog(html: string) {
 	modal.innerHTML = html + btn("close", "Close");
 	if (!modal.open) modal.showModal();
 }
+let shareFile: File | undefined;
 async function share(kind: string) {
-	const m = current(),
-		e = m.editions.at(-1)!;
+	const { m, e, index } = viewing();
+	const r = tally(m.tests.at(-1) ?? []);
+	if (kind === "score" && (!r.complete || !r.eligible)) return;
+	shareFile = undefined;
 	dialog(
-		`<h3>Preview export</h3><canvas width="800" height="1100"></canvas>${btn("share", "Portrait")}${btn("art", "Fingerprint")}${m.tests.at(-1)?.length === 10 ? btn("score", "Read Me") : ""}${primary("download", "Download PNG")}`,
+		`<div class="formats">${kind === "score" ? "Read Me" : btn("share", "Portrait", kind === "share" ? "selected" : "") + btn("art", "Fingerprint", kind === "art" ? "selected" : "")}</div><canvas width="1080" height="1920" aria-label="Image preview"></canvas><div class="send" role="status">Preparing preview…</div>`,
 	);
-	const ctx = modal.querySelector("canvas")!.getContext("2d")!;
-	ctx.fillStyle = "#F7F3ED";
-	ctx.fillRect(0, 0, 800, 1100);
-	ctx.fillStyle = "#6B1E3A";
-	ctx.textAlign = "center";
-	ctx.font = "64px Playfair";
-	if (kind === "share") {
-		const img = prepare(library[e.portrait].revealPath);
-		const download = modal.querySelector<HTMLButtonElement>(
-			"[data-action=download]",
-		)!;
-		download.disabled = true;
-		try {
-			await img.decode();
-		} catch {
-			if (download.isConnected)
-				return dialog("Portrait unavailable. Reload to retry.");
+	const canvas = modal.querySelector("canvas")!,
+		ctx = canvas.getContext("2d")!;
+	const image = prepare(library[e.portrait].revealPath),
+		badge = prepare(logo);
+	try {
+		await Promise.all([
+			badge.decode(),
+			kind === "share" ? image.decode() : null,
+			document.fonts.load("500 90px Playfair"),
+			document.fonts.load("italic 500 90px Playfair"),
+			document.fonts.load("32px Inter"),
+		]);
+		if (!canvas.isConnected) return;
+		const ivory = "#F7F3ED",
+			wine = "#6B1E3A";
+		ctx.fillStyle = kind === "score" ? wine : ivory;
+		ctx.fillRect(0, 0, 1080, 1920);
+		ctx.textAlign = "center";
+		function line(t: string, y: number, font: string, color = wine) {
+			ctx.font = font;
+			ctx.fillStyle = color;
+			ctx.fillText(t, 540, y, 990);
 		}
-		if (!download.isConnected) return;
-		download.disabled = false;
-		if (!img.naturalWidth)
-			return dialog("Portrait unavailable. Reload to retry.");
-		ctx.drawImage(img, 0, 0, 500, 556, 0, 0, 800, 890);
-	} else if (kind === "art") fingerprint(ctx, e.w, 800);
-	else ctx.fillText(`${score(m.tests.at(-1)!)} correct`, 400, 460);
-	ctx.fillText(
-		kind === "share"
-			? "Meet my Mash."
-			: kind === "art"
-				? "My fingerprint"
-				: "Read Me",
-		400,
-		990,
-	);
-	ctx.font = "28px Inter";
-	ctx.fillText(
-		`FaceMash AI  ·  ${kind === "share" ? "Fictional portrait" : kind === "art" ? "Abstract choice pattern" : "Direct picks only"}`,
-		400,
-		1050,
-	);
+		const label = "500 34px Inter";
+		if (kind === "share") {
+			ctx.drawImage(image, 0, 0, 1080, (1080 * image.height) / image.width);
+			const wash = ctx.createLinearGradient(0, 920, 0, 1634);
+			wash.addColorStop(0, "#1A1A1A00");
+			wash.addColorStop(1, "#1A1A1AF5");
+			ctx.fillStyle = wash;
+			ctx.fillRect(0, 920, 1080, 714);
+			line("Meet my", 1310, "500 104px Playfair", ivory);
+			line("Mash.", 1510, "italic 500 200px Playfair", ivory);
+			line("FICTIONAL AI PORTRAIT", 1590, "30px Inter", ivory);
+		} else if (kind === "art") {
+			line("My attraction", 250, "500 108px Playfair");
+			line("fingerprint", 398, "italic 500 140px Playfair");
+			ctx.save();
+			ctx.translate(0, 445);
+			fingerprint(ctx, e.w, 1080);
+			ctx.restore();
+			line("A pattern drawn from my choices", 1570, "italic 500 52px Playfair");
+		} else {
+			line("Read Me", 374, "italic 500 164px Playfair", ivory);
+			line("I made the choices.", 538, "500 60px Playfair", ivory);
+			line("FaceMash made the predictions.", 622, "500 60px Playfair", ivory);
+			ctx.strokeStyle = "#D6C8FF";
+			ctx.lineWidth = 2;
+			for (let i = 0; i < 18; i++) {
+				ctx.beginPath();
+				ctx.ellipse(540, 1060, 420, 340, (i * Math.PI) / 18, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+			line(`${r.correct} / ${r.eligible}`, 1100, "500 174px Playfair", ivory);
+			line("PREDICTED", 1200, label, ivory);
+			line(
+				`${10 - r.eligible} of 10 rounds excluded · Direct picks only`,
+				1570,
+				label,
+				ivory,
+			);
+			ctx.fillStyle = ivory;
+			ctx.fillRect(0, 1633, 1080, 287);
+		}
+		ctx.drawImage(badge, 485.5, 1658, 109, 127.5);
+		line(
+			kind === "score"
+				? "FACEMASH AI   /   READ ME"
+				: `FACEMASH AI   /   EDITION ${pad(index + 1)}   /   ${date(e.time)}`,
+			1850,
+			label,
+		);
+		const blob = await new Promise<Blob | null>((resolve) =>
+			canvas.toBlob(resolve, "image/png"),
+		);
+		if (!blob) throw Error();
+		if (!canvas.isConnected) return;
+		shareFile = new File([blob], `FaceMash-${kind}-${pad(index + 1)}.png`, {
+			type: "image/png",
+		});
+		const native = navigator.canShare?.({ files: [shareFile] });
+		modal.querySelector(".send")!.innerHTML =
+			(native ? primary("native", "Share image") : "") +
+			btn("download", "Download PNG", native ? "" : "primary");
+	} catch {
+		if (canvas.isConnected) dialog("Preview unavailable. Close and try again.");
+	}
 }
 document.onchange = () => {
 	const adult = root.querySelector<HTMLInputElement>("#adult");
@@ -434,22 +559,34 @@ document.onclick = (event) => {
 		case "score":
 		case "art":
 			return share(a);
+		case "native":
+			if (shareFile)
+				navigator.share({ files: [shareFile] }).catch((err) => {
+					if (err.name !== "AbortError")
+						modal
+							.querySelector(".send")
+							?.insertAdjacentText(
+								"afterbegin",
+								"Sharing unavailable. Download the PNG instead.",
+							);
+				});
+			return;
 		case "download": {
+			if (!shareFile) return;
 			const link = document.createElement("a");
-			link.download = "FaceMash.png";
-			link.href = modal.querySelector("canvas")!.toDataURL();
+			link.download = shareFile.name;
+			link.href = URL.createObjectURL(shareFile);
+			setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 			return link.click();
 		}
-		case "edition": {
-			const e = d.list[+i].editions[+j];
-			return dialog(
-				`${photo(e.portrait)}<p>Edition ${pad(+j + 1)} · ${e.choices} direct picks</p>${btn(`replay:${i}`, "Latest Mash")}`,
-			);
-		}
-		case "replay":
-			modal.close();
+		case "edition":
+			d.view = d.list[+i].editions[+j].id;
+			d.page = "profile";
+			break;
+		case "continue":
 			d.active = +i;
-			d.page = "cover";
+			current().target += 10;
+			d.page = "play";
 			break;
 		case "begin":
 			d.list.unshift(fresh());
@@ -457,6 +594,7 @@ document.onclick = (event) => {
 			d.page = "play";
 			break;
 		case "open":
+			delete d.view;
 			d.active = +i;
 			d.page =
 				current().pending || current().events.length < current().target
@@ -464,13 +602,17 @@ document.onclick = (event) => {
 					: "profile";
 			break;
 		case "read":
-		case "refine":
+		case "refine": {
+			if (d.page === "profile" || d.page === "report")
+				d.active = d.list.indexOf(viewing().m);
+			const m = current();
 			if (!m.pending && m.events.length === m.target) {
 				if (a === "read") m.tests.push([]);
 				else m.target += 10;
 			}
 			d.page = "play";
 			break;
+		}
 		case "undo": {
 			const test = m.tests.at(-1);
 			const previous = (test && test.length < 10 ? test : m.events).pop();
@@ -480,7 +622,7 @@ document.onclick = (event) => {
 		}
 		case "reset":
 		case "delete":
-		case "clear":
+		case "clear": {
 			if (
 				!confirm(
 					a === "clear"
@@ -500,9 +642,13 @@ document.onclick = (event) => {
 				root.innerHTML = home();
 				return;
 			}
+			const active = current();
 			d.active = +i;
 			remove(d, a === "reset");
+			if (a === "delete" && d.list.includes(active))
+				d.active = d.list.indexOf(active);
 			break;
+		}
 		default:
 			d.page = a;
 	}

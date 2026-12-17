@@ -181,3 +181,78 @@ test("complete, distinct identities and reveal files", () => {
 		assert.equal(data.readUInt16LE(28), p.revealHeight);
 	}
 });
+
+import { point, insights, change, tally, snapshot } from "./identity.ts";
+test("archive keeps the selected snapshot and history, regardless of later refinements", () => {
+	const m = fresh();
+	m.events = Array.from({ length: 20 }, () => event(0));
+	const first = edition(m.events);
+	m.editions.push(first);
+	m.events.push(...Array.from({ length: 10 }, () => event(1)));
+	const second = edition(m.events);
+	m.editions.push(second);
+	const saved = JSON.stringify(m);
+	const view = snapshot(m, 0);
+	assert.equal(view.e, first);
+	assert.equal(view.history.length, 20);
+	assert.equal(snapshot(m).previous, first);
+	assert.equal(JSON.stringify(m), saved);
+	assert.ok(change(first, { ...second, portrait: first.portrait }).same);
+	assert.ok(!change(first, { ...second, portrait: first.portrait + 1 }).same);
+	assert.notEqual(change(first, first).pattern, change(first, second).pattern);
+});
+test("fingerprint is stable for legacy and current vectors, continuous and responsive", () => {
+	for (const n of [8, 16]) {
+		const w = Array(n).fill(0);
+		const xy = point(w, 0, 0.5);
+		assert.deepEqual(xy, point([...w], 0, 0.5));
+		w[0] = 0.001;
+		assert.ok(Math.abs(point(w, 0, 0.5)[0] - xy[0]) < 0.001);
+		w[0] = 1;
+		assert.ok(Math.abs(point(w, 0, 0.5)[0] - xy[0]) > 0.02);
+	}
+});
+test("pattern evidence requires a consistent direction across different pairs", () => {
+	const h: Vote[] = [];
+	for (let i = 0; i < 20; i++) {
+		const pair = select(72, h).pair;
+		h.push({
+			...event(Number(features[pair[0]][1] < features[pair[1]][1])),
+			pair,
+		});
+	}
+	const e = edition(h);
+	const light = insights(e, h).find((o) => o.label === "lighter hair");
+	assert.ok(light);
+	assert.equal(light.hits, light.evidence.length);
+	assert.equal(
+		light.hits,
+		h.filter((v) => features[v.pair[0]][1] !== features[v.pair[1]][1]).length,
+	);
+	assert.deepEqual(insights({ ...e, version: 1 }, h), []);
+	assert.deepEqual(insights(e, h.slice(0, 3)), []);
+	assert.deepEqual(insights(e, Array(20).fill(event(0))), []);
+	assert.deepEqual(
+		insights(
+			e,
+			h.map((v) => ({ ...v, answer: 3 })),
+		),
+		[],
+	);
+});
+test("Read Me eligibility excludes abstentions and distinguishes unfinished play", () => {
+	assert.deepEqual(tally([event(0), event(1), event(2), event(3)]), {
+		correct: 1,
+		eligible: 2,
+		ties: 1,
+		neither: 1,
+		complete: false,
+	});
+	assert.deepEqual(tally(Array(10).fill(event(3))), {
+		correct: 0,
+		eligible: 0,
+		ties: 0,
+		neither: 10,
+		complete: true,
+	});
+});

@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v42/'+name+'.jpg',quality=86)
+  p.screenshot(path='docs/v43/'+name+'.jpg',quality=86)
  def click(a):p.locator('[data-action="'+a+'"]').first.click()
  def state():return p.evaluate("JSON.parse(localStorage['facemash-v3'])")
  def votes(n):
@@ -69,28 +69,63 @@ with sync_playwright() as pw:
  assert p.locator('.cover>img').evaluate('(el)=>el.naturalWidth')==500
  size(844,390);shot('rotation');size(390,844)
  p.reload();p.wait_for_timeout(150);shot('reveal');click('profile');shot('profile')
- click('read');prediction=state()['list'][0]['pending'];p.reload();assert state()['list'][0]['pending']==prediction;votes(10);assert state()['page']=='report'
+ def export(kind,name):
+  click(kind)
+  with p.expect_download() as file:click('download')
+  assert file.value.suggested_filename.endswith('.png')
+  file.value.save_as('docs/v43/'+name+'.png')
+  click('close')
+ def full(name):
+  assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+  p.screenshot(path='docs/v43/'+name+'.jpg',full_page=True,quality=90)
+ full('profile-full')
+ p.locator('.print').screenshot(path='docs/v43/fingerprint.png')
+ before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
+ export('share','portrait-share')
+ export('art','fingerprint-share')
+ click('read');prediction=state()['list'][0]['pending'];p.reload();assert state()['list'][0]['pending']==prediction
+ votes(3);frozen=state()['list'][0]['pending'];click('collection');shot('interrupted');click('open:0');assert state()['list'][0]['pending']==frozen
+ votes(7);assert state()['page']=='report'
  assert state()['list'][0]['tests'][0][0]['prediction']==prediction['prediction'] and state()['list'][0]['events']==m['events']
- click('score');click('art');click('share')
- with p.expect_download() as file:click('download')
- assert file.value.suggested_filename.endswith('.png')
- click('close');click('profile');click('refine')
+ shot('read-me');export('score','read-me-share')
+ click('profile');click('read')
+ for _ in range(10):
+  p.keyboard.press('n');p.wait_for_timeout(275)
+ assert state()['page']=='report' and 'No direct picks' in p.inner_text('body') and not p.locator('[data-action=score]').count()
+ shot('no-score')
+ click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');click('collection');shot('collection')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v43/refinement.jpg')
+ click('collection');full('collection')
+ saved=state()['list']
+ click('edition:0:0');p.reload();full('historical')
+ assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
+ export('share','historical-share')
+ assert open('docs/v43/portrait-share.png','rb').read()==open('docs/v43/historical-share.png','rb').read()
+ assert state()['list']==saved
+ for w,h in [(375,812),(430,932),(320,568)]:
+  size(w,h);shot('profile'+str(w))
+ size(390,844);click('collection')
  click('start');p.check('#adult');p.wait_for_timeout(300);shot('onboarding');click('begin')
  assert len(state()['list'])==2 and not state()['list'][0]['events']
- click('collection');p.once('dialog',lambda d:d.dismiss());click('delete:0');assert len(state()['list'])==2
+ click('collection');click('edition:1:0');assert state()['active']==0 and 'From the archive' in p.inner_text('body')
+ click('edition:1:1');click('report');assert 'No direct picks' in p.inner_text('body') and state()['active']==0
+ click('profile');click('open:0');assert state()['page']=='play'
+ click('collection');p.locator('.volume summary').first.click();p.once('dialog',lambda d:d.dismiss());click('delete:0');assert len(state()['list'])==2
  p.once('dialog',lambda d:d.accept());click('reset:0')
- click('collection');p.once('dialog',lambda d:d.accept());click('delete:0')
+ click('collection');p.locator('.volume summary').first.click();p.once('dialog',lambda d:d.accept());click('delete:0')
  assert len(state()['list'])==1
- click('edition:0:0');click('replay:0')
+ click('open:0');click('refine')
  p.route('**/portraits/**',lambda r:r.abort());p.reload()
  p.get_by_text('Portrait unavailable').wait_for()
- p.unroute_all();click("reload");p.locator(".cover").wait_for()
- p.evaluate("""() => { const d=JSON.parse(localStorage["facemash-v3"]),m=d.list[0]; d.schema=1;m.version=1;m.tests=[];m.target=20;m.events=m.events.slice(0,20).map(v=>({...v,pair:[1,2]}));m.editions=[{version:1,id:"original",portrait:1,count:20,choices:20,w:Array(16).fill(0),time:123}];localStorage["facemash-v3"]=JSON.stringify(d) }""")
+ p.unroute_all();click("reload");p.locator(".game").wait_for()
+ p.evaluate("""() => { const d=JSON.parse(localStorage["facemash-v3"]),m=d.list[0]; d.page="cover";m.pending=null;d.schema=1;m.version=1;m.tests=[];m.target=20;m.events=m.events.slice(0,20).map(v=>({...v,pair:[1,2]}));m.editions=[{version:1,id:"original",portrait:1,count:20,choices:20,w:Array(16).fill(0),time:123}];localStorage["facemash-v3"]=JSON.stringify(d) }""")
  p.reload();assert state()["schema"]==2; click("refine");votes(10)
  assert [v["version"] for v in state()["list"][0]["editions"]]==[1,2]
  assert state()["list"][0]["editions"][0]["portrait"]==1
+ click('profile');click('collection');click('edition:0:0');assert 'early edition' in p.inner_text('body')
+ click('settings');p.once('dialog',lambda d:d.accept());click('clear')
+ assert p.evaluate("localStorage.getItem('facemash-v3')===null")
  assert not errors,errors
  print('browser passed')

@@ -1,0 +1,147 @@
+import { binary, type Vote } from "./engine.ts";
+import type { Mash } from "./store.ts";
+import { features } from "./visuals.ts";
+export type Edition = Mash["editions"][number];
+export function snapshot(m: Mash, index = m.editions.length - 1) {
+	const e = m.editions[index];
+	return {
+		e,
+		index,
+		history: m.events.slice(0, e.count),
+		previous: m.editions[index - 1],
+	};
+}
+export function change(a: Edition, b: Edition) {
+	const same = a.portrait === b.portrait;
+	const pattern =
+		a.version !== b.version
+			? "This edition uses a newer model, so the patterns aren’t directly comparable."
+			: a.w.every((x, k) => x === b.w[k])
+				? "Your recorded pattern stayed the same."
+				: "Your recorded pattern shifted.";
+	return { same, pattern };
+}
+export function tally(h: Vote[]) {
+	const picks = h.filter(binary);
+	return {
+		eligible: picks.length,
+		correct: picks.filter((e) => e.answer === e.prediction).length,
+		ties: h.filter((e) => e.answer === 2).length,
+		neither: h.filter((e) => e.answer === 3).length,
+		complete: h.length === 10,
+	};
+}
+const labels = [
+	["shorter hair", "longer hair"],
+	["darker hair", "lighter hair"],
+	["smoother hair", "more textured hair"],
+	["less fringe", "more fringe"],
+	["fewer copper tones", "more copper tones"],
+	["a subtler smile", "a more visible smile"],
+	["a shorter face outline", "a longer face outline"],
+	["finer brows", "fuller brows"],
+];
+export function insights(e: Edition, h: Vote[]) {
+	if (e.version !== 2 || e.choices < 5 || e.exploratory) return [];
+	return e.w
+		.flatMap((weight, k) => {
+			if (Math.abs(weight) < 0.25) return [];
+			const evidence = h
+				.slice(0, e.count)
+				.filter(
+					(v) => binary(v) && features[v.pair[0]][k] !== features[v.pair[1]][k],
+				);
+			const aligned = evidence.filter(
+				(v) =>
+					weight *
+						(features[v.pair[v.answer]][k] -
+							features[v.pair[1 - v.answer]][k]) >
+					0,
+			);
+			const pairs = new Set(aligned.map((v) => [...v.pair].sort().join("/")));
+			if (
+				evidence.length < 5 ||
+				pairs.size < 4 ||
+				aligned.length / evidence.length < 0.7
+			)
+				return [];
+			// Suppress cues always bundled with the same other change.
+			if (
+				features[0].some(
+					(_, j) =>
+						j !== k &&
+						Math.abs(
+							aligned.reduce(
+								(s, v) =>
+									s +
+									Math.sign(
+										features[v.pair[v.answer]][j] -
+											features[v.pair[1 - v.answer]][j],
+									),
+								0,
+							),
+						) === aligned.length,
+				)
+			)
+				return [];
+			return [
+				{
+					label: labels[k][Number(weight > 0)],
+					hits: aligned.length,
+					evidence,
+					strength: Math.abs(weight) * Math.sqrt(aligned.length),
+				},
+			];
+		})
+		.sort((a, b) => b.strength - a.strength)
+		.slice(0, 3);
+}
+
+// A family of 48 closed contours. Each sector blends its neighbours smoothly.
+export function point(w: number[], t: number, u: number) {
+	const n = w.length,
+		tau = 2 * Math.PI,
+		phase = t * n;
+	const k = Math.floor(phase),
+		mix = (1 - Math.cos(tau * (phase - k))) / 2;
+	const a = Math.tanh(w[k % n]),
+		b = Math.tanh(w[(k + 1) % n]);
+	const v = a + (b - a) * mix;
+	const curl = Math.sin(Math.PI * u);
+	const angle = tau * t - Math.PI / 2 + 0.43 * (u - 0.5) + 0.27 * curl * v;
+	const radius =
+		0.135 +
+		0.224 * u +
+		0.074 * v +
+		(0.042 + 0.045 * curl) * Math.cos(tau * phase + u * 3.4 + v * 2.8);
+	return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+}
+export function fingerprint(
+	ctx: CanvasRenderingContext2D,
+	w: number[],
+	size: number,
+) {
+	ctx.save();
+	ctx.translate(size / 2, size / 2);
+	ctx.scale(size, size);
+	for (let i = 0; i < 48; i++) {
+		ctx.beginPath();
+		for (let j = 0; j <= 720; j++) {
+			const [x, y] = point(w, j / 720, i / 47);
+			ctx.lineTo(x, y);
+		}
+		ctx.closePath();
+		ctx.strokeStyle = i % 9 === 0 ? "#a76a88" : i < 9 ? "#D6C8FF" : "#6B1E3A";
+		ctx.globalAlpha = i % 9 === 0 ? 0.92 : 0.68;
+		ctx.lineWidth = i % 9 === 0 ? 0.0025 : 0.0015;
+		ctx.stroke();
+	}
+	ctx.globalAlpha = 1;
+	w.forEach((weight, i) => {
+		const [x, y] = point(w, i / w.length, 1);
+		ctx.fillStyle = weight < 0 ? "#A76A88" : "#6B1E3A";
+		const s = 0.009 + Math.abs(Math.tanh(weight)) * 0.01;
+		ctx.fillRect(x - s / 2, y - s / 2, s, s);
+	});
+	ctx.restore();
+}

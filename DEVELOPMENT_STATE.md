@@ -1,3 +1,27 @@
+# FaceMash AI V4.3 — Identity
+
+[Play the no-login V4.3 sandbox](https://facemash-43-cc8e648d731933c1.whiggins1515.chatgpt.site/) · [Mobile review and PNG exports](docs/v43/)
+
+Branch development/v4.3-identity continues V4.2 c8dd694 through e7c8b26, retaining the subsequent sandbox instructions. This separate sandbox uses the previously approved portrait files. Browser saves are origin-specific. V4.2 history remains on that host and does not transfer automatically to this one.
+
+## Edition and navigation model
+
+main.ts renders an edition from its original saved portrait, timestamp, vector and event prefix. The optional view ID in store.ts is a navigation bookmark within schema 2. It resolves against existing editions without duplicating results or replacing the active Mash. No migration or new preference storage is required. Open a saved edition to browse, or explicitly activate a discovery to continue it. Manage controls contain confirmed reset and deletion. Settings is also available before discovery. Refinement compares consecutive portrait IDs and exact stored vectors, with a separate message for incompatible versions.
+
+Read Me uses the same scheduling and frozen predictions. An unfinished challenge resumes from the saved pair. The last result belongs to its Mash, not a particular historical edition. Only direct picks contribute to the denominator. No valid picks means no score or score export.
+
+## Reading the profile
+
+identity.ts uses the existing eight ordinal cues. Up to three associations appear for non-exploratory v2 editions. Require absolute weight at least 0.25, five direct comparisons differing in that cue, at least four distinct aligned pairs and at least 70% agreement with the saved weight direction. Suppress a cue when another cue always varies in one direction across aligned picks. Rank by absolute weight times square root of aligned count. Expand an observation to see all qualifying pairs, including counterexamples. These are descriptive heuristics. Confounding and selection effects remain. Legacy item weights do not support trait statements.
+
+The same canvas function draws 48 closed contours for screen and export. Eight v2 cue weights or sixteen v1 item utilities occupy ordered angular sectors. Tanh bounds each signed weight. Cosine interpolation blends neighbours. The local value shifts radius, twist and wave phase continuously. Small squares track sector strength. The art is abstract and deterministic for the snapshot. Browser rasterization can vary.
+
+## Sharing and validation
+
+Preview-only rendering uses the approved logo, local fonts and highest available portrait. A deliberate action shares a PNG file where supported or downloads it locally. Portrait, fingerprint and Read Me files are 1080 × 1920. Enlarging a 500 × 756 source adds no photographic detail. No receipts or raw model values are embedded.
+
+Typecheck, lint, all 13 unit tests, production build, both original hashes and Chromium browser.py passed. Compared 24 fixed histories directly with c8dd694. Scheduled pairs and 20/30-round result objects were identical. Seventeen kept the same recommendation after refinement and seven changed. This checks parity only. The browser test exercised discovery, interrupted challenges, zero eligible responses, refinement, old and inactive editions, byte-identical historical portrait export, reproducible fingerprint, legacy migration, reset and deletion. Review captures use synthetic histories. Physical iPhone Safari, native file sharing and cross-browser rendering remain unverified.
+
 # FaceMash AI V4.2 — The Moment
 
 Branch development/v4.2-the-moment starts at c088ee5. Main and the V4.1 site remain the comparison baseline. [Play the V4.2 sandbox](https://facemash-42-4d8ecb84537762ff.whiggins1515.chatgpt.site/) without signing in. The private Cloud preview uses a separate /v42/ path and storage key so preview choices do not affect the older preview.
