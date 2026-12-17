@@ -1,6 +1,6 @@
 # FaceMash AI V4.1 — Recognition
 
-Branch development/v4.1-recognition starts at V3 commit 76fe507. AGENTS.md and docs/DESIGN.md govern the identity. The static Site is separate and has not been updated.
+Branch development/v4.1-recognition starts at V3 commit 76fe507. AGENTS.md and docs/DESIGN.md govern the identity. [Play V4.1](https://facemash-41-11145b27b03679ee.whiggins1515.chatgpt.site/). The V3 site remains separate. GitHub pushes do not deploy either site.
 
 ## Casting
 
