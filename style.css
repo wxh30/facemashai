@@ -1899,3 +1899,57 @@ body:has(.explore) {
 .trace p:not(:empty) {
 	padding-top: 14px;
 }
+
+.identity .signature {
+	border-top: 0;
+	margin-top: 0;
+	padding-top: 26px;
+}
+.reading {
+	max-width: 36ch;
+	margin: auto;
+}
+.reading h4 {
+	font-size: clamp(23px, 6vw, 32px);
+	margin: 14px 0 9px;
+}
+.reading p {
+	font-size: 16px;
+	text-wrap: pretty;
+	line-height: 1.5;
+}
+.identity .signature canvas {
+	width: min(100%, 32dvh, 320px);
+	margin: 0 auto;
+}
+.signature .aside {
+	font: italic 500 20px Playfair;
+	margin: 0 auto 20px;
+	max-width: 26ch;
+}
+.motif .strip {
+	gap: 5px;
+	padding: 5px;
+	background: var(--lav);
+	margin-bottom: 14px;
+}
+.motif .strip img {
+	border-radius: 0;
+}
+.motif .records {
+	text-align: left;
+}
+.identity .patterns {
+	border-top: 4px double var(--line);
+	padding-top: 24px;
+	margin-top: 32px;
+}
+.signature .primary {
+	margin-top: 14px;
+}
+.motif .strip[data-kind="paired"] {
+	grid-template-columns: 1fr 1fr;
+}
+.unresolved {
+	text-align: left;
+}

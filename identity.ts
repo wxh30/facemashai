@@ -1,3 +1,4 @@
+import { interpret, replicated } from "./reading.ts";
 import { binary, type Vote } from "./engine.ts";
 import type { Mash } from "./store.ts";
 import { features as original, depth } from "./visuals.ts";
@@ -206,7 +207,13 @@ export function storyPicks(e: Edition, h: Vote[]) {
 // Edition-bound descriptive reading. No population or reference-model inference.
 export function signature(m: Mash, index: number) {
 	const { e, history } = snapshot(m, index);
-	const patterns = insights(e, history);
+	const candidates = insights(e, history);
+	const patterns =
+		e.libraryVersion === "casting-5"
+			? replicated(history, candidates)
+			: candidates;
+	const report =
+		e.libraryVersion === "casting-5" ? interpret(e, history, patterns) : null;
 	const early = e.exploratory || e.choices < 5;
 	const heading = early
 		? "Taking shape"
@@ -238,8 +245,9 @@ export function signature(m: Mash, index: number) {
 		art: "contours-1",
 		reference: null,
 		classification: null,
-		heading,
-		reading,
+		report,
+		heading: report?.heading ?? heading,
+		reading: report?.reading ?? reading,
 		patterns,
 	};
 }

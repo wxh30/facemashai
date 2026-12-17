@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v48/'+name+'.jpg',quality=86)
+  p.screenshot(path='docs/v49/'+name+'.jpg',quality=86)
  def click(a):
   if a in ["read","report"] and not p.locator(".experiment[open]").count():p.locator(".experiment summary").click()
   p.locator('[data-action="'+a+'"]').first.click()
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
  assert p.locator('dialog .picked img').get_attribute('src')==p.locator('.proof img').first.get_attribute('src')
  click('close');assert state()['list'][0]==m
  for w,h in [(375,812),(430,932),(320,568),(1440,900),(390,844)]:
-  size(w,h);p.screenshot(path=f'docs/v48/discovery{w}.jpg',full_page=True)
+  size(w,h);p.screenshot(path=f'docs/v49/discovery{w}.jpg',full_page=True)
  p.locator('.continuation .primary').scroll_into_view_if_needed();shot('continuation')
  click('jump:spread');shot('profile')
  def export(kind,name):
@@ -89,14 +89,14 @@ with sync_playwright() as pw:
   p.locator("dialog [data-action=download]").wait_for(timeout=15000)
   with p.expect_download() as file:click('download')
   assert file.value.suggested_filename.endswith('.png')
-  file.value.save_as('docs/v48/'+name+'.png')
+  file.value.save_as('docs/v49/'+name+'.png')
   click('close')
  def full(name):
   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-  p.screenshot(path='docs/v48/'+name+'.jpg',full_page=True,quality=90)
+  p.screenshot(path='docs/v49/'+name+'.jpg',full_page=True,quality=90)
  full('profile-full')
  click("jump:signature");p.wait_for_timeout(780);shot('signature')
- p.locator('.signature').screenshot(path='docs/v48/signature.png')
+ p.locator('.signature').screenshot(path='docs/v49/signature.png')
  before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
  export('share','portrait-share')
  export('art','signature-share')
@@ -114,18 +114,18 @@ with sync_playwright() as pw:
  click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');p.locator('.evolution').screenshot(path='docs/v48/refinement.jpg')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v49/refinement.jpg')
  click('collection');full('collection')
  saved=state()['list']
  click('edition:0:0');p.reload();full('historical')
  assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
  export('share','historical-share')
- assert open('docs/v48/portrait-share.png','rb').read()==open('docs/v48/historical-share.png','rb').read()
+ assert open('docs/v49/portrait-share.png','rb').read()==open('docs/v49/historical-share.png','rb').read()
  click('jump:signature');p.wait_for_timeout(250);shot('historical-signature');p.reload();assert 'Edition 01' in p.inner_text('body') or 'EDITION 01' in p.inner_text('body')
  assert not p.locator('[data-action=refine]').count()
  assert state()['list']==saved
  export('art','archived-art')
- assert open('docs/v48/signature-share.png','rb').read()==open('docs/v48/archived-art.png','rb').read()
+ assert open('docs/v49/signature-share.png','rb').read()==open('docs/v49/archived-art.png','rb').read()
  for w,h in [(375,812),(430,932),(320,568)]:
   size(w,h);shot('profile'+str(w))
  size(390,844);click('collection')

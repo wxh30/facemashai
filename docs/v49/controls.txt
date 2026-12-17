@@ -1,0 +1,12 @@
+100 additional random runs {
+  unresolved: 96,
+  raw: 42,
+  tentative: 2,
+  individual: 1,
+  combination: 1
+}
+replay ms 12 0.120
+replay ms 17 0.149
+vote, mean squared distance, positions changed of 200 -1 2.007 121
+vote, mean squared distance, positions changed of 200 0 1.411 0
+vote, mean squared distance, positions changed of 200 1 1.034 127

@@ -21,3 +21,7 @@ The ivory export pairs the original logo with the preserved contour drawing. It 
 ## V4.8 — The Universe
 
 The full-viewport reveal stays distinct from the contained Explore image. Compare the [ivory page](v47/explore390.jpg) with the [new phone view](v48/explore390.jpg) and [desktop layout](v48/explore1440.jpg). Deep plum #190F16 isolates the photograph in Explore. Ivory supports the unchanged mark and lavender marks explicit selections. Headings distinguish studio and location. Controls sit outside the image. Saved returns to ivory with a [paired view](v48/alongside.jpg). My Mashes groups direct destinations by discovery, keeping the game and reveal free of a persistent tab bar. Keep both original reference PNGs unchanged.
+
+## V4.9 Aesthetics
+
+Lead with the sentence before contour art. Keep the mark, palette, typography and portrait reveal. On phones constrain the artwork to 32dvh with the evidence directly beneath. Lavender frames supporting picks. The [export](v49/combination-share.png) uses the native logo, mathematical artwork and short reading on ivory. See [desktop](v49/combination-desktop.jpg) and [phone](v49/combination.jpg).

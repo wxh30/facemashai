@@ -1,5 +1,5 @@
 import { atlas } from "./atlas.ts";
-export const libraryVersion = "casting-4";
+export const libraryVersion = "casting-5";
 export const representation = "depth-1";
 const sheets = [
 	"b28af008",

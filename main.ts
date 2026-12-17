@@ -20,7 +20,14 @@ import {
 } from "./identity.ts";
 import { select as legacySelect } from "./legacy.ts";
 import { editorial, library } from "./manifest.ts";
-import { universe, v2, result, select, type Vote } from "./engine.ts";
+import {
+	aesthetics,
+	universe,
+	v2,
+	result,
+	select,
+	type Vote,
+} from "./engine.ts";
 import { blank, parse, fresh, refine, edition, remove } from "./store.ts";
 const root = document.querySelector("main") as HTMLElement,
 	modal = document.querySelector("dialog") as HTMLDialogElement;
@@ -48,9 +55,11 @@ function schedule() {
 			? legacySelect
 			: m.version === 2
 				? v2.select
-				: m.libraryVersion === "casting-4"
-					? universe.select
-					: select
+				: m.libraryVersion === "casting-5"
+					? aesthetics.select
+					: m.libraryVersion === "casting-4"
+						? universe.select
+						: select
 	)(
 		m.seed,
 		m.events,
@@ -72,9 +81,11 @@ function ahead() {
 					? legacySelect
 					: m.version === 2
 						? v2.select
-						: m.libraryVersion === "casting-4"
-							? universe.select
-							: select
+						: m.libraryVersion === "casting-5"
+							? aesthetics.select
+							: m.libraryVersion === "casting-4"
+								? universe.select
+								: select
 			)(
 				m.seed,
 				m.events,
@@ -93,17 +104,21 @@ function ahead() {
 				library[
 					(m.version === 2
 						? v2.result
-						: m.libraryVersion === "casting-4"
-							? universe.result
-							: result)(h).portrait
+						: m.libraryVersion === "casting-5"
+							? aesthetics.result
+							: m.libraryVersion === "casting-4"
+								? universe.result
+								: result)(h).portrait
 				].revealPath,
 			);
 		else
 			for (const i of (m.version === 2
 				? v2.select
-				: m.libraryVersion === "casting-4"
-					? universe.select
-					: select)(m.seed, h).pair)
+				: m.libraryVersion === "casting-5"
+					? aesthetics.select
+					: m.libraryVersion === "casting-4"
+						? universe.select
+						: select)(m.seed, h).pair)
 				prepare(library[i].path);
 	}
 }
@@ -339,21 +354,29 @@ function profile() {
 	const ongoing = m.pending || m.events.length < m.target;
 	const challenge = test && test.length < 10;
 	const picks = storyPicks(e, h);
-	const { patterns: observations, heading, reading } = signature(m, index);
+	const {
+		patterns: observations,
+		heading,
+		reading,
+		report,
+	} = signature(m, index);
 	return `<div class="resultbar">${header()}</div><article class="identity"><div class="frontispiece">
 <div class="folio"><small>${archived ? "From the archive" : `Mash ${pad(i + 1)}`} · Edition ${pad(index + 1)}</small><time>${date(e.time)}</time></div>
 <div class="spread"><img src="${library[e.portrait].revealPath}" alt="Your fictional AI portrait"><div><h2>Your <em>Mash.</em></h2><p>${e.count} comparisons<br>${e.choices} direct picks</p>${btn("share", "Share portrait", "underline")}</div></div>
-<nav aria-label="This edition">${btn("jump:patterns", "Patterns")}${btn("jump:signature", "Signature")}${btn("jump:archive", "Choices")}</nav></div><div class="chapters">
-<section class="patterns"><h3>Your visual patterns</h3>
- ${observations.map((o) => `<div class="observation"><h4>${o.label}</h4><div class="strip">${o.examples.map(photo).join("")}</div><p>In ${o.hits} of ${o.evidence.length} direct picks with a clear difference, you chose the portrait with ${o.label}.</p>${receipts(o.evidence, false, "See all relevant pairs", h)}</div>`).join("")}
- <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No clear pattern yet. We only highlight details that recur across several different picks."}</p></section>
+<nav aria-label="This edition">${btn("jump:signature", "Signature")}${btn("jump:patterns", "Patterns")}${btn("jump:archive", "Choices")}</nav></div><div class="chapters">
 <section class="signature" tabindex="-1"><small>FaceMash AI &nbsp; / &nbsp; Edition ${pad(index + 1)}</small>
 <h3>Your <em>Signature.</em></h3>
+<div class="reading"><h4>${heading}</h4><p>${reading}</p></div>
 <canvas width="960" height="960" role="img" aria-label="Contour artwork from your recorded choices in edition ${index + 1}"></canvas>
-<h4>${heading}</h4><p>${reading}</p>
+${report?.status === "unresolved" && report.evidence.length ? `<div class="unresolved">${receipts(report.evidence, false, "Revisit the contrasts", h)}</div>` : ""}
+${report?.quip ? `<p class="aside">${report.quip}</p>` : ""}
+${report && report.motif >= 0 ? `<div class="motif"><div class="strip" data-kind="${report.status}">${[...new Set((report.status === "paired" ? [report.support[0], report.support.at(-1)!] : report.support).map((v) => v.pair[v.answer]))].slice(0, 3).map(photo).join("")}</div><p>You picked ${report.status === "paired" ? "one of these looks" : "the pairing"} in ${report.support.length} of ${report.evidence.length} clear contrasts. Other details changed too.</p>${receipts(report.evidence, false, "See the pairs", h)}</div>` : ""}
 ${observations.length ? `<div class="trace"><small>Find a detail in the lines</small>${observations.map((o, j) => `<button aria-pressed="false" data-action="trace:${j}">${o.label}</button>`).join("")}<p role="status"></p></div>` : ""}
 ${primary("art", "Share Signature")}
 <details><summary>How to read the lines</summary><p>The shape comes from the balance of your saved preferences. As that balance shifts, the contours bend and the marks move. The same edition always draws the same artwork.</p><p>This is a portrait of your choices. Its complexity doesn’t measure how rare your taste is.</p></details></section>
+<section class="patterns"><h3>Your visual patterns</h3>
+ ${observations.map((o) => `<div class="observation"><h4>${o.label}</h4><div class="strip">${o.examples.map(photo).join("")}</div><p>In ${o.hits} of ${o.evidence.length} direct picks with a clear difference, you chose the portrait with ${o.label}.</p>${receipts(o.evidence, false, "See all relevant pairs", h)}</div>`).join("")}
+ <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No single detail cleared the evidence checks. A pair of details can still recur together."}</p></section>
 <section class="archive"><h3>Your <em>choices.</em></h3>
 ${picks.length ? `<div class="proof">${picks.map((p) => `<figure><button data-action="pair:${p.round}" aria-label="Revisit round ${p.round}"><img src="${library[p.id].path}" alt=""><span>Round ${pad(p.round)}</span></button></figure>`).join("")}</div>` : ""}
 <p class="note">${e.choices} direct picks · ${tally(h).ties} ties · ${tally(h).neither} neither</p>
@@ -366,7 +389,7 @@ ${
 		: ongoing
 			? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement")
 			: `
-<p>Ten more choices create a new edition. This one stays yours.</p>
+<p>${report?.next ?? "Ten more choices create a new edition."} This edition stays yours.</p>
 ${m.version === 2 ? "<p>Refining uses the newer model.</p>" : ""}
 ${primary("refine", "Refine my Mash")}
 ${compatible(m) ? `${btn("explore", "Explore more portraits", "outline")}<p class="note">Browse without changing this Mash.</p>` : ""}
@@ -639,6 +662,35 @@ async function share(kind: string) {
 			ctx.fillText("FICTIONAL AI PORTRAIT", 60, 1881);
 			ctx.textAlign = "right";
 			ctx.fillText(`${e.count} COMPARISONS`, 1018, 1881);
+		} else if (kind === "art" && e.libraryVersion === "casting-5") {
+			const { heading, reading } = signature(m, index);
+			ctx.drawImage(badge, 485.5, 72, 109, 127.5);
+			line("F A C E M A S H    A I", 264, "500 31px Inter");
+			line("My Signature.", 462, "italic 500 134px Playfair");
+			ctx.save();
+			ctx.translate(70, 442);
+			fingerprint(ctx, e.w, 940);
+			ctx.restore();
+			line(heading, 1416, "italic 500 68px Playfair");
+			const font = "400 40px Inter";
+			ctx.font = font;
+			const lines = [""];
+			for (const word of reading.split(" ")) {
+				const i = lines.length - 1,
+					next = `${lines[i]} ${word}`.trim();
+				if (ctx.measureText(next).width > 908) lines.push(word);
+				else lines[i] = next;
+			}
+			lines.forEach((t, i) => {
+				line(t, 1512 + i * 55, font);
+			});
+			ctx.fillStyle = "#D8C7B8";
+			ctx.fillRect(106, 1764, 868, 2);
+			line(
+				`EDITION ${pad(index + 1)}   /   ${e.count} COMPARISONS`,
+				1840,
+				"500 30px Inter",
+			);
 		} else if (kind === "art") {
 			ctx.drawImage(badge, 485.5, 68, 109, 127.5);
 			line("F A C E M A S H    A I", 252, "500 30px Inter");

@@ -7,6 +7,7 @@ import {
 	representation,
 } from "./manifest.ts";
 import type { Mash } from "./store.ts";
+import { appearance } from "./reading.ts";
 import { depth, features } from "./visuals.ts";
 
 export const entryPhotos = [2, 67, 0, 60],
@@ -17,7 +18,7 @@ export function compatible(m: Mash) {
 		!!e &&
 		((e.version === 3 &&
 			e.representation === representation &&
-			[libraryVersion, "casting-3"].includes(e.libraryVersion) &&
+			[libraryVersion, "casting-4", "casting-3"].includes(e.libraryVersion) &&
 			e.w.length === 12) ||
 			(e.version === 2 &&
 				e.representation === "review-1" &&
@@ -40,12 +41,15 @@ export function sequence(m: Mash, limit = browsePool.length) {
 		...(m.pending?.pair ?? []),
 		...m.editions.map((x) => x.portrait),
 	]);
-	const expanded = e.libraryVersion === libraryVersion;
+	const latest = e.libraryVersion === libraryVersion;
+	const expanded = latest || e.libraryVersion === "casting-4";
 	const { feedback, pin } = m.browse;
 	const ratings = Object.entries(feedback);
 	const gap = (a: number, b: number) =>
 		rows[a].reduce((s, x, k) => s + (x - rows[b][k]) ** 2, 0);
-	const pool = (expanded ? browsePool : casting)
+	const pool = (
+		expanded ? browsePool.filter((i) => latest || i < 243) : casting
+	)
 		.filter((i) => (modern || i < 40) && !blocked.has(i))
 		.map((id) => ({ id, s: score(e.w, id) }));
 	const seen = new Set(m.browse.passed);
@@ -56,7 +60,19 @@ export function sequence(m: Mash, limit = browsePool.length) {
 		.map(({ id, s }) => {
 			const delta =
 				ratings.reduce(
-					(sum, [j, y]) => sum + y * Math.exp(-gap(id, +j) / 0.9),
+					(sum, [j, y]) =>
+						sum +
+						y *
+							Math.exp(
+								-(latest
+									? appearance[id].reduce(
+											(sum, x, k) =>
+												sum +
+												(x - appearance[+j][k]) ** 2 * (k < 12 ? 0.8 : 0.5),
+											0,
+										)
+									: gap(id, +j)) / 0.9,
+							),
 					0,
 				) / Math.sqrt(ratings.length || 1);
 			return {

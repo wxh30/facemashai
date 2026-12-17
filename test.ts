@@ -514,7 +514,7 @@ test("Signature binds the archived prefix, leaves history untouched and abstains
 		const sparse = fresh();
 		sparse.events = Array(20).fill(event(answer));
 		sparse.editions.push(edition(sparse.events));
-		assert.equal(signature(sparse, 0).heading, "Taking shape");
+		assert.equal(signature(sparse, 0).heading, "No direct picks");
 		assert.equal(signature(sparse, 0).classification, null);
 		assert.ok(!stable(sparse.events));
 	}
@@ -552,7 +552,12 @@ import { atlas } from "./atlas.ts";
 test("Casting 4 partitions the atlas and protects unseen portraits", () => {
 	assert.deepEqual(
 		[library.length, studio.length, unseen.length, editorial.length],
-		[243, 137, 65, 41],
+		[
+			243 + atlas.slice(139).length,
+			137 + atlas.slice(139).filter((a) => a.pool === "studio").length,
+			65 + atlas.slice(139).filter((a) => a.pool === "reserve").length,
+			41,
+		],
 	);
 	assert.equal(
 		new Set([...studio, ...unseen, ...editorial]).size,
@@ -637,4 +642,82 @@ test("Explicit signals are reversible, independent of bookmarks, movement and ar
 	assert.deepEqual({ ...m, browse: initial.browse }, initial);
 	d.list[0].browse.feedback[40] = 1;
 	assert.throws(() => parse(JSON.stringify(d)));
+});
+
+import { fixture } from "./research/fixtures49.ts";
+import { appearance, affinity, replicated } from "./reading.ts";
+import { measured } from "./aestheticData.ts";
+test("Aesthetic rows preserve depth and exclude unstable additional readings", () => {
+	assert.equal(measured.length, library.length);
+	for (const [i, row] of appearance.entries()) {
+		assert.equal(row.length, 17);
+		assert.ok(row.every(Number.isFinite));
+		assert.deepEqual(row.slice(0, 12), depth[i]);
+		if (measured[i][5] > 1.5) assert.ok(row.slice(12).every((v) => v === 0));
+		assert.equal(affinity[i].length, 12);
+	}
+});
+test("No original individual cue, replicated combination, reversible evidence and no leakage", () => {
+	const d = fixture("combination", 21);
+	const m = d.state.list[0];
+	assert.equal(d.original, 0);
+	const s = signature(m, 0);
+	assert.equal(s.report?.status, "combination");
+	assert.equal(s.report?.support.length, 9);
+	assert.ok(
+		s.report?.support.every(
+			(v) => affinity[v.pair[v.answer]][s.report!.motif] >= 0.12,
+		),
+	);
+	const id = visible(m)!;
+	react(m, id, 1);
+	bookmark(m, id);
+	advance(m, id);
+	m.events.push(...Array(10).fill(event(2)));
+	m.editions.push(edition(m.events));
+	assert.deepEqual(signature(m, 0), s);
+	const t = fixture("tentative", 21).report!;
+	assert.equal(t.status, "tentative");
+	assert.equal(t.exceptions.length, 1);
+	assert.equal(t.quip, "");
+});
+test("Two observed ends require support for each and no extrapolation from a simulated motive", () => {
+	assert.equal(fixture("balanced", 1).report?.status, "paired");
+	assert.notEqual(fixture("modes", 1).report?.status, "paired");
+});
+test("Silence humor and rarity with sparse evidence, side bias, reversals and random fixture", () => {
+	for (const kind of ["sparse", "unresolved", "random", "weak"]) {
+		const m = fixture(kind, 1).state.list[0];
+		const s = signature(m, 0);
+		assert.equal(s.report?.status, "unresolved");
+		assert.equal(s.classification, null);
+		assert.equal(s.report?.quip, "");
+	}
+	const m = taste(1);
+	m.events.forEach((v) => {
+		v.answer = 0;
+	});
+	m.editions = [edition(m.events)];
+	assert.deepEqual(replicated(m.events, insights(m.editions[0], m.events)), []);
+	assert.equal(signature(m, 0).report?.status, "unresolved");
+	assert.ok(fixture("editorial", 1).report?.quip);
+});
+test("casting-4 retains V4.8 readings, pools, result and archived vector", () => {
+	const m = fresh();
+	m.libraryVersion = "casting-4";
+	m.seed = 425;
+	for (let t = 0; t < 20; t++) {
+		const { pair } = universe.select(m.seed, m.events);
+		assert.ok(pair.every((i) => i < 243));
+		m.events.push({ ...event(t % 2), pair });
+	}
+	m.editions = [edition(m.events, 3, m.libraryVersion)];
+	const prev = signature(m, 0);
+	assert.equal(m.editions[0].portrait, 86);
+	assert.equal(prev.report, null);
+	const clone = parse(JSON.stringify({ ...blank(), list: [m] })).list[0];
+	refine(clone);
+	assert.equal(clone.libraryVersion, "casting-4");
+	assert.deepEqual(signature(clone, 0), prev);
+	assert.ok(sequence(clone).every((i) => i < 243));
 });

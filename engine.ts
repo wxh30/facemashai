@@ -4,8 +4,17 @@ import { binary, type Vote } from "./legacy.ts";
 export { binary, type Vote };
 export const dot = (a: number[], b: number[]) =>
 	a.reduce((s, x, i) => s + x * b[i], 0);
-function model(features: number[][], modern: boolean, expanded = false) {
-	const candidatesForDiscovery = expanded ? studio : casting;
+export function model(
+	features: number[][],
+	modern: boolean,
+	expanded = false,
+	latest = false,
+) {
+	const candidatesForDiscovery = expanded
+		? latest
+			? studio
+			: studio.filter((i) => i < 243)
+		: casting;
 	const value = (w: number[], i: number) => dot(w, features[i]);
 	const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 	const difference = (a: number, b: number) =>
@@ -139,9 +148,9 @@ function model(features: number[][], modern: boolean, expanded = false) {
 		const w = replay(h),
 			choices = h.filter(binary).length;
 		const seen = new Set(h.flatMap((v) => v.pair.map(identity)));
-		const eligible = (expanded ? unseen : reserve).filter(
-			(id) => (modern || id < 52) && !seen.has(identity(id)),
-		);
+		const eligible = (
+			expanded ? (latest ? unseen : unseen.filter((i) => i < 243)) : reserve
+		).filter((id) => (modern || id < 52) && !seen.has(identity(id)));
 		if (!eligible.length) throw Error("No unseen identity available");
 		const ranked = eligible.sort((a, b) => value(w, b) - value(w, a));
 		// Guard against directional reversals even if the pooled scores have spread.
@@ -180,3 +189,4 @@ export function rays(w: number[]) {
 	);
 }
 export const universe = model(depth, true, true);
+export const aesthetics = model(depth, true, true, true);

@@ -1,4 +1,4 @@
-import { universe, result, v2, type Vote } from "./engine.ts";
+import { aesthetics, universe, result, v2, type Vote } from "./engine.ts";
 import { browsePool, ids, libraryVersion, representation } from "./manifest.ts";
 const browsing = () => ({
 	version: 1,
@@ -46,8 +46,10 @@ export function edition(h: Vote[], version = 3, cast: string = libraryVersion) {
 		...(version === 2
 			? v2.result
 			: cast === libraryVersion
-				? universe.result
-				: result)(h),
+				? aesthetics.result
+				: cast === "casting-4"
+					? universe.result
+					: result)(h),
 		count: h.length,
 		id: crypto.randomUUID(),
 		...(version === 2
