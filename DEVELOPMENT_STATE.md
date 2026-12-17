@@ -1,6 +1,8 @@
 # FaceMash AI V4.2 — The Moment
 
-Branch development/v4.2-the-moment starts at c088ee5. Main and the V4.1 site remain the comparison baseline. No public V4.2 launch. The private Cloud preview uses a separate /v42/ path and storage key so preview choices do not affect the older preview.
+Branch development/v4.2-the-moment starts at c088ee5. Main and the V4.1 site remain the comparison baseline. [Play the V4.2 sandbox](https://facemash-42-4d8ecb84537762ff.whiggins1515.chatgpt.site/) without signing in. The private Cloud preview uses a separate /v42/ path and storage key so preview choices do not affect the older preview.
+
+Founder preference for subsequent FaceMash versions — provide a separate, randomized, no-login sandbox link with the approved bundled assets, request no indexing, verify anonymous access and retain earlier versions. Keep player choices on-device and keep previews separate from production releases.
 
 Start with [motion notes](docs/MOTION.md), [mobile captures](docs/v42/) and [the recording](docs/v42/discovery.mp4). main.ts handles persistent comparison controls, bounded image decoding, reversible progress, final edition persistence and transition cleanup. style.css controls framing, the Snap, the travelling mark, the photographic aperture and staggered typography. Onboarding keeps adult confirmation and disclosure with less copy. The result now has a direct My Mashes exit. No library, model, recommendation, persistence format or dependency changes.
 
