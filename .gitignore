@@ -1,0 +1,13 @@
+node_modules
+dist
+
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+*.zip
+*.tar
+.openai/
+__pycache__/
+.DS_Store

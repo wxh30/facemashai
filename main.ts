@@ -1,0 +1,383 @@
+import { library } from "./manifest.ts";
+import { binary, select, rays, score, type Vote } from "./engine.ts";
+import { blank, parse, fresh, edition, remove } from "./store.ts";
+const root = document.querySelector("main") as HTMLElement,
+	modal = document.querySelector("dialog") as HTMLDialogElement;
+const key = "facemash-v3",
+	logo = "/brand/facemash-logo.png";
+const photos = library.map((p) => {
+	const img = new Image();
+	img.src = p.path;
+	img.decode().catch(() => {});
+	return img;
+});
+let d = blank(),
+	locked = false,
+	animate = false,
+	volatile = false;
+const current = () => d.list[d.active];
+const btn = (action: string, title: string, cls = "") =>
+	`<button class="${cls}" data-action="${action}">${title}</button>`;
+const primary = (a: string, t: string) => btn(a, t, "primary");
+const photo = (n: number) => `<img alt="" src="${library[n].path}">`;
+const mark = `<img class="logo" src="${logo}" alt="FaceMash AI">`;
+const arrow =
+	'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>';
+const date = (n: number) =>
+	new Date(n).toLocaleDateString("en", {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	});
+const pad = (n: number) => String(n).padStart(2, "0");
+function tiles(count: number) {
+	return `<div class="tiles" aria-hidden="true">${Array.from(
+		{ length: count },
+		(_, i) => {
+			const j = (i * 7) % 20,
+				x = j % 4,
+				y = Math.floor(j / 4);
+			return `<img src="${logo}" alt="" style="clip-path:inset(${20 * y}% ${75 - 25 * x}% ${80 - 20 * y}% ${25 * x}%);--x:${(x - 1.5) * 28}px;--y:${(y - 2) * 28}px">`;
+		},
+	).join("")}</div>`;
+}
+function home() {
+	return `<section class="home"><div class="intro">${mark}<h1>You have a type.<br><em>But do you know it?</em></h1><p>20 choices. One discovery.</p>${primary("start", `Discover my type${arrow}`)}
+${d.list.length ? btn("collection", "My Mashes") : `<small><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5a3 3 0 016 0v3M8 11v3"/></svg> Private by design</small>`}</div>
+<div class="gallery" aria-hidden="true">${[
+		[6, 4, 8],
+		[2, 1, 7],
+		[11, 0, 14],
+	]
+		.map((col) => `<div>${col.map(photo).join("")}</div>`)
+		.join("")}</div>
+<footer>Human attraction. <em>Digital intuition.</em></footer></section>`;
+}
+function header(back = "collection", label = "My Mashes") {
+	return `<header>${btn(back, `‹ &nbsp; ${label}`)}${mark}${btn("settings", "Settings")}</header>`;
+}
+function play() {
+	const m = current(),
+		test = m.tests.at(-1),
+		read = test && test.length < 10,
+		h = read ? test : m.events,
+		total = read || m.target > 20 ? 10 : 20,
+		n = read ? h.length : h.length - m.target + total;
+	m.pending ??= select(
+		m.seed,
+		m.events,
+		read ? test : null,
+		undefined,
+		read ? m.tests.slice(0, -1).flat() : [],
+	);
+	const { pair } = m.pending;
+	return `<section class="game"><header>${btn("collection", "× &nbsp; Exit")}${tiles(Math.floor((n * 20) / total))}<span aria-live="polite">${pad(n + 1)} / ${total}</span></header>
+<div class="track">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "done" : ""}"></i>`).join("")}</div>
+<h2>${read ? "Read Me" : "Who’s more your type?"}</h2>
+<div class="pair">${pair.map((p, i) => `<button data-action="vote${i}" aria-label="Choose ${i ? "right" : "left"} portrait">${photo(p)}</button>`).join("")}</div>
+<div class="row">${btn("vote2", "Too close to call", "outline")}${btn("vote3", "Neither", "outline")}</div>
+<button data-action="undo" ${n ? "" : "disabled"}>↶ &nbsp; Undo</button></section>`;
+}
+function vote(answer: number, b: HTMLElement) {
+	const m = current(),
+		test = m.tests.at(-1),
+		read = test && test.length < 10,
+		h = read ? test : m.events;
+	if (!m.pending || locked) return;
+	locked = true;
+	b.classList.add("snap");
+	h.push({ ...m.pending, answer, time: Date.now() });
+	m.pending = null;
+	if (read && h.length === 10) d.page = "report";
+	else if (!read && h.length === m.target) {
+		m.editions.push(edition(h));
+		d.page = "cover";
+		animate = true;
+		root.querySelector(".game")?.classList.add("finishing");
+	} else
+		m.pending = select(
+			m.seed,
+			m.events,
+			read ? test : null,
+			undefined,
+			read ? m.tests.slice(0, -1).flat() : [],
+		);
+	save();
+	navigator.vibrate?.(animate ? 32 : 10);
+	setTimeout(() => {
+		locked = false;
+		render();
+	}, 145);
+}
+function cover() {
+	const m = current(),
+		e = m.editions.at(-1)!;
+	return `<section class="cover ${animate ? "motion" : ""}">${photo(e.portrait)}<div class="veil">${Array.from({ length: 40 }, (_, i) => `<i style="--delay:${450 + ((i * 17) % 40) * 9}ms"></i>`).join("")}</div>${tiles(20)}
+<div class="caption"><small>Fictional AI portrait · ${volatile ? "Temporary session" : "Saved on this device"}</small><h1>Meet your Mash.</h1>
+<p>${e.choices === 0 ? "No direct picks. This is a sample, not a prediction." : e.choices < 5 ? "Exploratory only. Too few direct picks." : e.count === 20 ? "Twenty choices brought you here." : "Ten more choices shaped this edition."}</p>
+${primary("refine", `Refine my Mash${arrow}`)}<div class="row">${btn("profile", "Explore my profile")}${btn("share", "Share")}</div></div>
+${animate ? btn("skip", "Skip motion", "skip") : ""}</section>`;
+}
+function fingerprint(ctx: CanvasRenderingContext2D, w: number[], size: number) {
+	ctx.save();
+	ctx.translate(size / 2, size / 2);
+	rays(w).forEach((r, i) => {
+		ctx.rotate(Math.PI / 72);
+		ctx.fillStyle = ["#6B1E3A", "#A76A88", "#6B1E3A", "#D6C8FF"][i % 4];
+		ctx.fillRect(0, size * 0.13, size * 0.007, size * r * 0.39);
+	});
+	ctx.restore();
+}
+function receipts(h: Vote[], read = false) {
+	return `<details><summary>Comparison receipts (${h.length})</summary>${h.map((v, i) => `<div class="receipt">${pad(i + 1)} ${v.pair.map(photo).join("")}<span>${read ? `Predicted ${v.prediction ? "right" : "left"} · ` : ""}${["Picked left", "Picked right", "Tie", "Neither"][v.answer]}</span></div>`).join("")}</details>`;
+}
+function profile() {
+	const m = current(),
+		e = m.editions.at(-1)!,
+		h = m.events.slice(0, e.count),
+		seen = h.filter((v) => v.pair.includes(e.portrait)),
+		wins = seen.filter((v) => v.pair[v.answer] === e.portrait);
+	return `${header()}<article><small>Edition ${pad(m.editions.length)} · ${date(e.time)}</small><h2>Your profile</h2><div class="duo">${photo(e.portrait)}<canvas width="640" height="640" aria-label="Abstract fingerprint"></canvas></div>
+<h3>Your attraction fingerprint</h3><p>An abstract map of your choices across these 16 portraits. It measures no facial traits.</p>
+<p>${e.choices} direct picks in ${e.count} comparisons. ${e.choices < 5 ? "Too few direct picks for a reliable read." : `You picked this portrait ${wins.length} of the ${seen.length} times it appeared.`}</p>
+${receipts(h)}${primary("refine", "Refine my Mash · 10 more")}${btn("share", "Share edition")}
+<h3>Read Me</h3><p>Can your profile predict ten picks? Predictions lock before each choice. Your profile stays frozen.</p>${btn("read", "Play Read Me", "outline")}${m.tests.length ? btn("report", "Last score") : ""}${btn("studio", "FaceMash Studio →")}</article>`;
+}
+function collection() {
+	return `${header("home", "Home")}<article><h2>My Mashes</h2>${primary("start", "+ New Mash")}
+${d.list
+	.map((m, i) => {
+		const e = m.editions.at(-1);
+		return `<section class="item"><small>Mash ${pad(i + 1)} ${i === d.active ? " · Active" : ""} · ${date(m.created)}</small><h3>${m.events.length} comparisons · ${m.events.filter(binary).length} picks</h3>
+<div class="sheet">${m.editions.map((v, j) => btn(`edition:${i}:${j}`, `${photo(v.portrait)}Edition ${pad(j + 1)}<br>${v.count} rounds<br>${date(v.time)}`)).join("")}</div>
+${btn(`open:${i}`, !e || m.pending ? "Resume" : "Your profile", "outline")}${btn(`reset:${i}`, "Reset")}${btn(`delete:${i}`, "Delete")}</section>`;
+	})
+	.join("")}</article>`;
+}
+function content() {
+	const m = current();
+	switch (d.page) {
+		case "home":
+			return home();
+		case "play":
+			return play();
+		case "cover":
+			return cover();
+		case "profile":
+			return profile();
+		case "collection":
+			return collection();
+		case "start":
+			return `${header("home", "Home")}<article><h2>Choose your set</h2><div class="strip">${[4, 1, 2].map(photo).join("")}</div><label><input type="radio" checked name="set"> Women · 16 portraits</label><p>Our only set for now. All portraits are fictional, AI-generated adults. Faces will repeat.</p><p>Pick one of two portraits each round. Your choices and editions stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
+		case "settings":
+			return `${header()}<article><h2>Settings</h2><p>Choices, editions and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
+		case "studio":
+			return `${header("profile", "Profile")}<article><small>Concept preview</small><h2>FaceMash Studio</h2><div class="strip">${[8, 0, 13].map(photo).join("")}</div><p>Imagine a bespoke fictional portrait collection inspired by your choices. These examples come from the existing library.</p><p>$4.99 proposed price · Generation and purchases unavailable. Discovery and refinement stay free.</p></article>`;
+		case "report": {
+			const h = m.tests.at(-1)!;
+			return `${header("profile", "Profile")}<article><small>Read Me · frozen predictions</small><h2>${score(h)} correct</h2><p>${h.filter((v) => !binary(v)).length} excluded. Only direct picks count. Ten rounds are a small sample.</p>${receipts(h, true)}${primary("score", "Preview score card")}</article>`;
+		}
+	}
+	return home();
+}
+function save() {
+	try {
+		localStorage.setItem(key, JSON.stringify(d));
+	} catch {
+		volatile = true;
+	}
+}
+function render() {
+	const focus = document.activeElement?.getAttribute("data-action");
+	root.innerHTML = content();
+	if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		const caption = root.querySelector<HTMLElement>(".caption")!;
+		caption.inert = true;
+		setTimeout(() => {
+			caption.inert = false;
+		}, 1390);
+	}
+	animate = false;
+	save();
+	if (volatile)
+		root.insertAdjacentHTML(
+			"afterbegin",
+			"<strong>Storage unavailable. Temporary session only.</strong>",
+		);
+	const canvas = root.querySelector("canvas");
+	if (canvas)
+		fingerprint(canvas.getContext("2d")!, current().editions.at(-1)!.w, 640);
+	if (d.page === "play" && focus?.startsWith("vote"))
+		root
+			.querySelector<HTMLElement>(`[data-action="${focus}"]`)
+			?.focus({ preventScroll: true });
+	else root.focus({ preventScroll: true });
+	window.scrollTo(0, 0);
+}
+function dialog(html: string) {
+	modal.innerHTML = html + btn("close", "Close");
+	if (!modal.open) modal.showModal();
+}
+function share(kind: string) {
+	const m = current(),
+		e = m.editions.at(-1)!;
+	dialog(
+		`<h3>Preview export</h3><canvas width="800" height="1100"></canvas>${btn("share", "Portrait")}${btn("art", "Fingerprint")}${m.tests.at(-1)?.length === 10 ? btn("score", "Read Me") : ""}${primary("download", "Download PNG")}`,
+	);
+	const ctx = modal.querySelector("canvas")!.getContext("2d")!;
+	ctx.fillStyle = "#F7F3ED";
+	ctx.fillRect(0, 0, 800, 1100);
+	ctx.fillStyle = "#6B1E3A";
+	ctx.textAlign = "center";
+	ctx.font = "64px Playfair";
+	if (kind === "share") {
+		if (!photos[e.portrait].naturalWidth)
+			return dialog("Portrait unavailable. Reload to retry.");
+		ctx.drawImage(photos[e.portrait], 0, 0, 500, 556, 0, 0, 800, 890);
+	} else if (kind === "art") fingerprint(ctx, e.w, 800);
+	else ctx.fillText(`${score(m.tests.at(-1)!)} correct`, 400, 460);
+	ctx.fillText(
+		kind === "share"
+			? "Meet my Mash."
+			: kind === "art"
+				? "My fingerprint"
+				: "Read Me",
+		400,
+		990,
+	);
+	ctx.font = "28px Inter";
+	ctx.fillText(
+		`FaceMash AI  ·  ${kind === "share" ? "Fictional portrait" : kind === "art" ? "Abstract choice pattern" : "Direct picks only"}`,
+		400,
+		1050,
+	);
+}
+document.onchange = () => {
+	const adult = root.querySelector<HTMLInputElement>("#adult");
+	if (adult)
+		root.querySelector<HTMLButtonElement>("[data-action=begin]")!.disabled =
+			!adult.checked;
+};
+document.onclick = (event) => {
+	const b = (event.target as Element).closest("button");
+	if (!b || locked) return;
+	const [a, i, j] = (b.dataset.action || "").split(":"),
+		m = current();
+	if (a.startsWith("vote")) return vote(Number(a.at(-1)), b);
+	switch (a) {
+		case "close":
+			return modal.close();
+		case "skip":
+			return render();
+		case "reload":
+			return location.reload();
+		case "share":
+		case "score":
+		case "art":
+			return share(a);
+		case "download": {
+			const link = document.createElement("a");
+			link.download = "FaceMash.png";
+			link.href = modal.querySelector("canvas")!.toDataURL();
+			return link.click();
+		}
+		case "edition": {
+			const e = d.list[+i].editions[+j];
+			return dialog(
+				`${photo(e.portrait)}<p>Edition ${pad(+j + 1)} · ${e.choices} direct picks</p>${btn(`replay:${i}`, "Latest Mash")}`,
+			);
+		}
+		case "replay":
+			modal.close();
+			d.active = +i;
+			d.page = "cover";
+			break;
+		case "begin":
+			d.list.unshift(fresh());
+			d.active = 0;
+			d.page = "play";
+			break;
+		case "open":
+			d.active = +i;
+			d.page =
+				current().pending || current().events.length < current().target
+					? "play"
+					: "profile";
+			break;
+		case "read":
+		case "refine":
+			if (!m.pending && m.events.length === m.target) {
+				if (a === "read") m.tests.push([]);
+				else m.target += 10;
+			}
+			d.page = "play";
+			break;
+		case "undo": {
+			const test = m.tests.at(-1);
+			(test && test.length < 10 ? test : m.events).pop();
+			m.pending = null;
+			break;
+		}
+		case "reset":
+		case "delete":
+		case "clear":
+			if (
+				!confirm(
+					a === "clear"
+						? "Delete all Mashes, editions and choices from this browser?"
+						: `${a === "reset" ? "Reset" : "Delete"} Mash ${pad(+i + 1)} and erase its choices, scores and editions?`,
+				)
+			)
+				return;
+			if (a === "clear") {
+				d = blank();
+				modal.close();
+				try {
+					localStorage.removeItem(key);
+				} catch {
+					volatile = true;
+				}
+				root.innerHTML = home();
+				return;
+			}
+			d.active = +i;
+			remove(d, a === "reset");
+			break;
+		default:
+			d.page = a;
+	}
+	render();
+};
+document.onkeydown = (e) => {
+	if (d.page !== "play" || e.repeat || modal.open) return;
+	const n = ["ArrowLeft", "ArrowRight", "t", "n"].indexOf(e.key);
+	if (n >= 0) {
+		e.preventDefault();
+		root.querySelector<HTMLButtonElement>(`[data-action=vote${n}]`)?.click();
+	}
+};
+root.addEventListener(
+	"error",
+	(e) => {
+		if (
+			e.target instanceof HTMLImageElement &&
+			e.target.src.includes("/portraits/") &&
+			["cover", "play"].includes(d.page)
+		) {
+			root.innerHTML = `<article><h2>Portrait unavailable</h2><p>Reload to retry this portrait.</p>${primary("reload", "Retry")}${btn("collection", "My Mashes")}</article>`;
+		}
+	},
+	true,
+);
+try {
+	let raw = null;
+	try {
+		raw = localStorage.getItem(key);
+	} catch {
+		volatile = true;
+	}
+	d = parse(raw);
+	render();
+} catch {
+	root.innerHTML = `<article><h2>Local data unavailable</h2><p>This save could not be read. Retry or erase the incompatible save to start again.</p>${btn("reload", "Retry")}${btn("clear", "Delete local data")}</article>`;
+}

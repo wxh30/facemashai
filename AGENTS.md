@@ -1,0 +1,1 @@
+Preserve both original PNGs. Run sha256sum -c docs/references/SHA256SUMS before and after changes. Follow docs/DESIGN.md. Keep adult fictional portraits local, choices private and claims evidence-based.
