@@ -8,8 +8,8 @@ import {
 } from "./identity.ts";
 import { select as legacySelect } from "./legacy.ts";
 import { library } from "./manifest.ts";
-import { result, select, type Vote } from "./engine.ts";
-import { blank, parse, fresh, edition, remove } from "./store.ts";
+import { v2, result, select, type Vote } from "./engine.ts";
+import { blank, parse, fresh, refine, edition, remove } from "./store.ts";
 const root = document.querySelector("main") as HTMLElement,
 	modal = document.querySelector("dialog") as HTMLDialogElement;
 const key = "facemash-v3",
@@ -31,7 +31,13 @@ function schedule() {
 	const m = current(),
 		test = m.tests.at(-1),
 		read = test && test.length < 10;
-	return (read && m.legacyChallenge ? legacySelect : select)(
+	return (
+		read && m.legacyChallenge
+			? legacySelect
+			: m.version === 2
+				? v2.select
+				: select
+	)(
 		m.seed,
 		m.events,
 		read ? test : null,
@@ -47,7 +53,9 @@ function ahead() {
 	const test = m.tests.at(-1);
 	if (test && test.length < 10) {
 		if (test.length < 9) {
-			const future = (m.legacyChallenge ? legacySelect : select)(
+			const future = (
+				m.legacyChallenge ? legacySelect : m.version === 2 ? v2.select : select
+			)(
 				m.seed,
 				m.events,
 				[...test, { ...pending, answer: 3, time: 0 }],
@@ -60,8 +68,13 @@ function ahead() {
 	}
 	for (const answer of [0, 1, 2, 3]) {
 		const h = m.events.concat({ ...pending, answer, time: 0 });
-		if (h.length === m.target) prepare(library[result(h).portrait].revealPath);
-		else for (const i of select(m.seed, h).pair) prepare(library[i].path);
+		if (h.length === m.target)
+			prepare(
+				library[(m.version === 2 ? v2.result : result)(h).portrait].revealPath,
+			);
+		else
+			for (const i of (m.version === 2 ? v2.select : select)(m.seed, h).pair)
+				prepare(library[i].path);
 	}
 }
 let d = blank(),
@@ -138,7 +151,7 @@ async function vote(answer: number, b: HTMLElement) {
 	b.classList.add("snap");
 	h.push({
 		...m.pending,
-		model: read && m.legacyChallenge ? 1 : 2,
+		model: read && m.legacyChallenge ? 1 : m.version,
 		answer,
 		time: Date.now(),
 	});
@@ -147,7 +160,7 @@ async function vote(answer: number, b: HTMLElement) {
 		m.legacyChallenge = false;
 		d.page = "report";
 	} else if (!read && h.length === m.target) {
-		m.editions.push(edition(h));
+		m.editions.push(edition(h, m.version));
 		d.page = "cover";
 		animate = true;
 	} else m.pending = schedule();
@@ -302,11 +315,12 @@ function profile() {
  <div class="spread"><img src="${library[e.portrait].revealPath}" alt="Fictional portrait, edition ${index + 1}"><div><small>${archived ? "Saved edition" : "Latest edition"}</small><strong>${e.count}</strong> comparisons<p>${e.choices} direct picks</p>${btn("share", "Share edition", "underline")}</div></div>
  ${archived ? primary(`edition:${i}:${m.editions.length - 1}`, "View latest edition") : ongoing ? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement") : primary("refine", "Refine my Mash · 10 more")}
  ${archived || m !== current() ? btn(`open:${d.active}`, "‹ Back to active Mash", "back") : ""}
+ ${!archived && !ongoing && m.version === 2 ? "<p>Refining uses the new model. Your saved editions stay unchanged.</p>" : ""}
  <section class="patterns"><h3>Your visual patterns</h3>
- ${observations.map((o) => `<div class="observation"><p>You chose <em>${o.label}</em> in ${o.hits} of ${o.evidence.length} direct picks where that detail differed.</p>${receipts(o.evidence, false, "See the pairs", h)}</div>`).join("")}
+ ${observations.map((o) => `<div class="observation"><p>The portrait you picked had <em>${o.label}</em> in ${o.hits} of ${o.evidence.length} direct picks with a clear difference.</p>${receipts(o.evidence, false, "See the pairs", h)}</div>`).join("")}
  <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No clear pattern yet. We only highlight details that recur across several different picks."}</p></section>
  <section class="print"><small>Edition ${pad(index + 1)}</small><h3>Your attraction<br><em>fingerprint</em></h3><canvas width="960" height="960" aria-label="Abstract artwork from this edition’s saved preferences"></canvas>
- <p>An abstract portrait of your choices. The curves trace ${e.version === 1 ? "your original portrait preferences" : "the balance of eight visual cues"} in this edition.</p>${btn("art", "Share fingerprint", "underline")}</section>
+ <p>An abstract portrait of your choices. The curves trace ${e.version === 1 ? "your original portrait preferences" : e.version === 3 ? "facial proportions and styling" : "the balance of eight visual cues"} in this edition.</p>${btn("art", "Share fingerprint", "underline")}</section>
  ${previous ? compare(previous, e, i) : ""}
  ${!archived && !ongoing ? `<section class="challenge"><small>Ten pairs · One challenge</small><h3>Read <em>Me.</em></h3><p>Can FaceMash predict your next ten picks? Your profile stays frozen while you play.</p>${primary("read", "Play Read Me")}${test?.length === 10 ? btn("report", "Last result") : ""}</section>` : ""}
  <section><h3>Your discovery</h3><p>${e.count} comparisons · ${tally(h).ties} ties · ${tally(h).neither} neither</p>
@@ -585,7 +599,7 @@ document.onclick = (event) => {
 			break;
 		case "continue":
 			d.active = +i;
-			current().target += 10;
+			refine(current());
 			d.page = "play";
 			break;
 		case "begin":
@@ -608,7 +622,7 @@ document.onclick = (event) => {
 			const m = current();
 			if (!m.pending && m.events.length === m.target) {
 				if (a === "read") m.tests.push([]);
-				else m.target += 10;
+				else refine(m);
 			}
 			d.page = "play";
 			break;

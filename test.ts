@@ -160,7 +160,7 @@ test("legacy edition and pending challenge survive schema change and refinement"
 	};
 	const d = parse(JSON.stringify(raw)),
 		a = d.list[0];
-	assert.equal(d.schema, 2);
+	assert.equal(d.schema, 3);
 	assert.deepEqual(a.editions[0], previous);
 	assert.ok(a.legacyChallenge);
 	assert.equal(a.pending?.prediction, 1);
@@ -168,12 +168,12 @@ test("legacy edition and pending challenge survive schema change and refinement"
 	a.editions.push(edition(a.events));
 	assert.deepEqual(
 		parse(JSON.stringify(d)).list[0].editions.map((e) => e.w.length),
-		[16, 8],
+		[16, 12],
 	);
 });
 test("complete, distinct identities and reveal files", () => {
-	assert.equal(new Set(library.map((p) => p.identityId)).size, 52);
-	assert.equal(features.length, 52);
+	assert.equal(new Set(library.map((p) => p.identityId)).size, 104);
+	assert.equal(features.length, 104);
 	for (const p of library) {
 		assert.equal(features[p.id].length, 8);
 		const data = readFileSync(`public${p.revealPath}`);
@@ -255,4 +255,110 @@ test("Read Me eligibility excludes abstentions and distinguishes unfinished play
 		neither: 10,
 		complete: true,
 	});
+});
+import { v2 } from "./engine.ts";
+import { depth } from "./visuals.ts";
+import { refine } from "./store.ts";
+test("Depth coverage, evidence and exposure", () => {
+	assert.equal(casting.length, 72);
+	assert.equal(reserve.length, 32);
+	assert.equal(depth.length, 104);
+	for (const x of depth) {
+		assert.equal(x.length, 12);
+		assert.ok(x.every((n) => Number.isFinite(n) && Math.abs(n) <= 0.5));
+	}
+	const h: Vote[] = [];
+	for (let i = 0; i < 20; i++) {
+		const { pair } = select(1, h);
+		h.push({ ...event(Number(depth[pair[0]][6] < depth[pair[1]][6])), pair });
+	}
+	assert.ok(h.some((v) => v.pair.some((i) => i >= 52)));
+	const e = edition(h);
+	const observed = insights(e, h);
+	assert.ok(observed.some((o) => o.label.includes("longer face")));
+	assert.ok(observed.every((o) => !o.label.includes("smile")));
+	assert.notEqual(
+		e.portrait,
+		edition(h.map((v) => ({ ...v, answer: 1 - v.answer }))).portrait,
+	);
+	assert.ok(
+		recommend([...Array(12).fill(event(0)), ...Array(8).fill(event(1))])
+			.exploratory,
+	);
+});
+test("V2 pending prediction, receipt and archived vector survive V3 refinement", () => {
+	const m = fresh();
+	for (let i = 0; i < 20; i++) {
+		const { pair } = v2.select(81, m.events);
+		assert.ok(pair.every((id) => id < 40));
+		m.events.push({ ...event(i % 2), pair });
+	}
+	const saved = edition(m.events, 2);
+	assert.equal(saved.w.length, 8);
+	assert.ok(saved.portrait < 52);
+	const pending = v2.select(81, m.events, []);
+	const raw = {
+		...blank(),
+		schema: 2,
+		page: "play",
+		list: [
+			{
+				...m,
+				seed: 81,
+				version: 2,
+				libraryVersion: "casting-2",
+				representation: "review-1",
+				editions: [saved],
+				pending,
+				tests: [[]],
+			},
+		],
+	};
+	const next = parse(JSON.stringify(raw)).list[0];
+	assert.deepEqual(next.pending, pending);
+	assert.equal(next.version, 2);
+	next.tests[0] = Array(10).fill({ ...event(0), ...pending });
+	next.pending = null;
+	refine(next);
+	next.events.push(...Array(10).fill(event(1)));
+	next.editions.push(edition(next.events, next.version));
+	const copy = parse(JSON.stringify({ ...blank(), list: [next] })).list[0];
+	assert.deepEqual(copy.editions[0], saved);
+	assert.deepEqual(snapshot(copy, 0).history, m.events);
+	assert.deepEqual(
+		copy.editions.map((v) => v.w.length),
+		[8, 12],
+	);
+	assert.deepEqual(
+		point(copy.editions[0].w, 0.4, 0.5),
+		point(saved.w, 0.4, 0.5),
+	);
+});
+test("Suppress a structural cue when every clear pick shares another change", () => {
+	const h: Vote[] = [];
+	for (let i = 0; i < 20; i++) {
+		const { pair } = select(315, h);
+		h.push({ ...event(Number(depth[pair[0]][6] < depth[pair[1]][6])), pair });
+	}
+	const evidence = h.filter(
+		(v) => Math.abs(depth[v.pair[0]][6] - depth[v.pair[1]][6]) >= 0.3,
+	);
+	assert.equal(evidence.length, 8);
+	assert.ok(
+		depth[0].some(
+			(_, k) =>
+				k !== 6 &&
+				Math.abs(
+					evidence.reduce(
+						(s, v) =>
+							s +
+							Math.sign(
+								depth[v.pair[v.answer]][k] - depth[v.pair[1 - v.answer]][k],
+							),
+						0,
+					),
+				) === 8,
+		),
+	);
+	assert.deepEqual(insights(edition(h), h), []);
 });

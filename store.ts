@@ -1,10 +1,10 @@
-import { result, type Vote } from "./engine.ts";
+import { result, v2, type Vote } from "./engine.ts";
 import { ids, libraryVersion, representation } from "./manifest.ts";
 export function fresh() {
 	return {
 		id: crypto.randomUUID(),
 		seed: crypto.getRandomValues(new Uint32Array(1))[0],
-		version: 2,
+		version: 3,
 		libraryVersion,
 		representation,
 		setId: "women",
@@ -18,19 +18,26 @@ export function fresh() {
 	};
 }
 export type Mash = ReturnType<typeof fresh>;
-export function edition(h: Vote[]) {
+const old = {
+	version: 2,
+	libraryVersion: "casting-2",
+	representation: "review-1",
+};
+export function refine(m: Mash) {
+	Object.assign(m, { version: 3, libraryVersion, representation });
+	m.target += 10;
+}
+export function edition(h: Vote[], version = 3) {
 	return {
-		...result(h),
+		...(version === 2 ? v2.result : result)(h),
 		count: h.length,
 		id: crypto.randomUUID(),
-		version: 2,
-		libraryVersion,
-		representation,
+		...(version === 2 ? old : { version, libraryVersion, representation }),
 		time: Date.now(),
 	};
 }
 export const blank = () => ({
-	schema: 2,
+	schema: 3,
 	...({} as { view?: string }),
 	page: "home",
 	active: 0,
@@ -40,7 +47,7 @@ export function parse(raw: string | null) {
 	if (!raw) return blank();
 	const d: ReturnType<typeof blank> = JSON.parse(raw);
 	if (
-		![1, 2].includes(d.schema) ||
+		![1, 2, 3].includes(d.schema) ||
 		!Array.isArray(d.list) ||
 		![
 			"home",
@@ -59,7 +66,7 @@ export function parse(raw: string | null) {
 		throw Error();
 	for (const m of d.list) {
 		if (
-			![1, 2].includes(m.version) ||
+			![1, 2, 3].includes(m.version) ||
 			!Number.isInteger(m.seed) ||
 			!Number.isInteger(m.target) ||
 			m.target < 20 ||
@@ -83,8 +90,8 @@ export function parse(raw: string | null) {
 				!Number.isInteger(e.count) ||
 				!Number.isInteger(e.choices) ||
 				!Array.isArray(e.w) ||
-				![1, 2].includes(e.version) ||
-				e.w.length !== (e.version === 1 ? 16 : 8) ||
+				![1, 2, 3].includes(e.version) ||
+				e.w.length !== (e.version === 1 ? 16 : e.version === 2 ? 8 : 12) ||
 				!e.w.every(Number.isFinite)
 			)
 				throw Error();
@@ -94,11 +101,11 @@ export function parse(raw: string | null) {
 			const test = m.tests.at(-1);
 			m.legacyChallenge = !!test && test.length < 10;
 			for (const e of m.events.concat(m.tests.flat())) e.model = 1;
-			Object.assign(m, { version: 2, libraryVersion, representation });
+			Object.assign(m, old);
 		}
 		if (d.page === "studio") d.page = "profile";
-		d.schema = 2;
 	}
+	d.schema = 3;
 	return d;
 }
 export function remove(d: ReturnType<typeof blank>, reset: boolean) {

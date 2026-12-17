@@ -1,6 +1,6 @@
 import { binary, type Vote } from "./engine.ts";
 import type { Mash } from "./store.ts";
-import { features } from "./visuals.ts";
+import { features as original, depth } from "./visuals.ts";
 export type Edition = Mash["editions"][number];
 export function snapshot(m: Mash, index = m.editions.length - 1) {
 	const e = m.editions[index];
@@ -37,19 +37,39 @@ const labels = [
 	["smoother hair", "more textured hair"],
 	["less fringe", "more fringe"],
 	["fewer copper tones", "more copper tones"],
-	["a subtler smile", "a more visible smile"],
+	["", ""],
 	["a shorter face outline", "a longer face outline"],
 	["finer brows", "fuller brows"],
 ];
 export function insights(e: Edition, h: Vote[]) {
-	if (e.version !== 2 || e.choices < 5 || e.exploratory) return [];
+	const features = e.version === 3 ? depth : original;
+	const names =
+		e.version === 3
+			? [
+					...labels.slice(0, 5),
+					labels[7],
+					[
+						"a shorter face relative to its width",
+						"a longer face relative to its width",
+					],
+					["a more tapered jaw", "a broader jaw"],
+					["closer-set eyes", "wider-set eyes"],
+					["a narrower nose", "a wider nose"],
+					["a shorter nose", "a longer nose"],
+					["finer lips", "fuller lips"],
+				]
+			: labels;
+	if (e.version === 1 || e.choices < 5 || e.exploratory) return [];
 	return e.w
 		.flatMap((weight, k) => {
+			if (e.version === 2 && k === 5) return [];
 			if (Math.abs(weight) < 0.25) return [];
 			const evidence = h
 				.slice(0, e.count)
 				.filter(
-					(v) => binary(v) && features[v.pair[0]][k] !== features[v.pair[1]][k],
+					(v) =>
+						binary(v) &&
+						Math.abs(features[v.pair[0]][k] - features[v.pair[1]][k]) >= 0.3,
 				);
 			const aligned = evidence.filter(
 				(v) =>
@@ -86,7 +106,7 @@ export function insights(e: Edition, h: Vote[]) {
 				return [];
 			return [
 				{
-					label: labels[k][Number(weight > 0)],
+					label: names[k][Number(weight > 0)],
 					hits: aligned.length,
 					evidence,
 					strength: Math.abs(weight) * Math.sqrt(aligned.length),
@@ -94,7 +114,7 @@ export function insights(e: Edition, h: Vote[]) {
 			];
 		})
 		.sort((a, b) => b.strength - a.strength)
-		.slice(0, 3);
+		.slice(0, 2);
 }
 
 // A family of 48 closed contours. Each sector blends its neighbours smoothly.

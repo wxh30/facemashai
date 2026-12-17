@@ -1,3 +1,20 @@
+# FaceMash AI V4.4 — Depth
+
+[Play the no-login sandbox](https://facemash-44-015954d1200c352d.whiggins1515.chatgpt.site/) · [Validation and casting notes](docs/v44/README.md) · [Contact sheet](docs/v44/contact.jpg)
+
+Branch `development/v4.4-depth` builds on V4.3 at 1f9c4a2. The older notes below describe those releases. This static preview requests no indexing. Anyone with the link can download the playable portraits. Choices stay in localStorage on the current origin. A separate sandbox starts empty and cannot access earlier sites’ saves.
+
+## Implementation
+
+- `manifest.ts` preserves IDs 0–51 and adds 52–103. Discovery uses 0–39 and 52–83. Recommendations use 40–51 and 84–103. Promotional imagery stays in the original discovery set.
+- `visuals.ts` combines reviewed styling and brows with offline measurements from `geometry.ts`. Engine V3 in `engine.ts` fits 12 coefficients with neutral initialization, ridge penalty 2 and 24 deterministic logistic gradient steps. Ties get one fifth weight at target 0.5. Neither affects exposure alone. Replay reconstructs the fit after undo. The top unseen reserve score wins, including on refinement. Exact ties favor the first eligible ID. Fewer than five picks, a score range below 0.15 or opposing first/second half fits after ten direct picks yield exploratory wording. This heuristic can miss noise.
+- Scheduling keeps the existing four phases, seeded variety, diagonal information estimate and exposure penalties. Rounds 6, 9, 12, 15 and 18 favor alternately similar styling or similar structure and brows while retaining overall contrast. These are soft preferences. Cached per-round scores and numeric identity keys keep pair search small. Read Me uses only discovery IDs and commits predictions before input. Its votes never train the model.
+- `identity.ts` shows at most two patterns, with receipts. A difference of 0.30 or more, absolute weight at least 0.25, five direct comparisons, four distinct supporting pairs and 70% agreement are required. A second cue moving consistently with all supporting picks suppresses the observation. Expression is excluded from V3 and from historical profile copy. Associations can still reflect pose, styling or lighting.
+- `store.ts` reads schemas 1–3 and retains the original V1/V2 vectors, receipts, results and fingerprint inputs. Old work continues with the previous scheduler, including the V1 pending challenge bridge in `legacy.ts`. Starting another refinement in `main.ts` upgrades to casting-3 and depth-1, replaying choices only for the new edition. Cross-version patterns are marked incomparable. `style.css` fits the entire portrait beside the caption on landscape desktops from 1000 × 600.
+- The Vite app still has no runtime inference or account dependency. Development commands are in README.md. The validation notes cover synthetic trade-offs and remaining device checks.
+
+---
+
 # FaceMash AI V4.3 — Identity
 
 [Play the no-login V4.3 sandbox](https://facemash-43-cc8e648d731933c1.whiggins1515.chatgpt.site/) · [Mobile review and PNG exports](docs/v43/)

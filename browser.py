@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v43/'+name+'.jpg',quality=86)
+  p.screenshot(path='docs/v44/'+name+'.jpg',quality=86)
  def click(a):p.locator('[data-action="'+a+'"]').first.click()
  def state():return p.evaluate("JSON.parse(localStorage['facemash-v3'])")
  def votes(n):
@@ -65,7 +65,8 @@ with sync_playwright() as pw:
  assert state()['page']=='collection' and len(state()['list'][0]['editions'])==1
  replay_final();size(844,390);p.wait_for_timeout(2000);size(390,844)
  assert p.locator('.cover').bounding_box()['height']==844
- m=state()['list'][0];e=m['editions'][0];assert e['portrait']>=40 and all(max(v['pair'])<40 for v in m['events'])
+ m=state()['list'][0];e=m['editions'][0];reserved=set(range(40,52))|set(range(84,104));assert e['portrait'] in reserved and all(not reserved.intersection(v['pair']) for v in m['events'])
+ size(1440,900);shot('desktop-reveal');size(390,844)
  assert p.locator('.cover>img').evaluate('(el)=>el.naturalWidth')==500
  size(844,390);shot('rotation');size(390,844)
  p.reload();p.wait_for_timeout(150);shot('reveal');click('profile');shot('profile')
@@ -73,13 +74,13 @@ with sync_playwright() as pw:
   click(kind)
   with p.expect_download() as file:click('download')
   assert file.value.suggested_filename.endswith('.png')
-  file.value.save_as('docs/v43/'+name+'.png')
+  file.value.save_as('docs/v44/'+name+'.png')
   click('close')
  def full(name):
   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-  p.screenshot(path='docs/v43/'+name+'.jpg',full_page=True,quality=90)
+  p.screenshot(path='docs/v44/'+name+'.jpg',full_page=True,quality=90)
  full('profile-full')
- p.locator('.print').screenshot(path='docs/v43/fingerprint.png')
+ p.locator('.print').screenshot(path='docs/v44/fingerprint.png')
  before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
  export('share','portrait-share')
  export('art','fingerprint-share')
@@ -96,13 +97,13 @@ with sync_playwright() as pw:
  click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');p.locator('.evolution').screenshot(path='docs/v43/refinement.jpg')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v44/refinement.jpg')
  click('collection');full('collection')
  saved=state()['list']
  click('edition:0:0');p.reload();full('historical')
  assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
  export('share','historical-share')
- assert open('docs/v43/portrait-share.png','rb').read()==open('docs/v43/historical-share.png','rb').read()
+ assert open('docs/v44/portrait-share.png','rb').read()==open('docs/v44/historical-share.png','rb').read()
  assert state()['list']==saved
  for w,h in [(375,812),(430,932),(320,568)]:
   size(w,h);shot('profile'+str(w))
@@ -121,8 +122,8 @@ with sync_playwright() as pw:
  p.get_by_text('Portrait unavailable').wait_for()
  p.unroute_all();click("reload");p.locator(".game").wait_for()
  p.evaluate("""() => { const d=JSON.parse(localStorage["facemash-v3"]),m=d.list[0]; d.page="cover";m.pending=null;d.schema=1;m.version=1;m.tests=[];m.target=20;m.events=m.events.slice(0,20).map(v=>({...v,pair:[1,2]}));m.editions=[{version:1,id:"original",portrait:1,count:20,choices:20,w:Array(16).fill(0),time:123}];localStorage["facemash-v3"]=JSON.stringify(d) }""")
- p.reload();assert state()["schema"]==2; click("refine");votes(10)
- assert [v["version"] for v in state()["list"][0]["editions"]]==[1,2]
+ p.reload();assert state()["schema"]==3; click("refine");votes(10)
+ assert [v["version"] for v in state()["list"][0]["editions"]]==[1,3]
  assert state()["list"][0]["editions"][0]["portrait"]==1
  click('profile');click('collection');click('edition:0:0');assert 'early edition' in p.inner_text('body')
  click('settings');p.once('dialog',lambda d:d.accept());click('clear')

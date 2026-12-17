@@ -1,5 +1,5 @@
-export const libraryVersion = "casting-2";
-export const representation = "review-1";
+export const libraryVersion = "casting-3";
+export const representation = "depth-1";
 const sheets = [
 	"b28af008",
 	"65bb8c32",
@@ -11,10 +11,32 @@ const sheets = [
 	"d88f8025",
 	"0bb15958",
 	"f6c30cf5",
+	"cd914fd4",
+	"d0fecfd1",
+	"e5a64a37",
+	"9e92b9d5",
+	"471ff0a3",
+	"27c07236",
+	"740b17cc",
+	"22823202",
+	"5bd1a600",
+	"0556c012",
+	"ffac0d75",
+	"38bda2ce",
+	"d4cf8c94",
+	"356d7552",
 ];
-export const library = Array.from({ length: 52 }, (_, id) => {
+const additions = [
+	0, 3, 4, 5, 8, 10, 12, 14, 16, 17, 19, 21, 22, 24, 25, 26, 29, 31, 32, 34, 35,
+	37, 38, 40, 41, 44, 46, 48, 51, 52, 54, 55, 1, 2, 6, 7, 11, 13, 15, 18, 20,
+	23, 27, 28, 30, 33, 36, 39, 43, 45, 50, 53,
+];
+export const library = Array.from({ length: 104 }, (_, id) => {
 	const original = id < 16;
-	const position = (id === 21 ? 53 : id === 28 ? 55 : id) - 16;
+	const position =
+		id >= 52
+			? 40 + additions[id - 52]
+			: (id === 21 ? 53 : id === 28 ? 55 : id) - 16;
 	const path = `/portraits/${id}.webp`;
 	return {
 		id,
@@ -27,7 +49,7 @@ export const library = Array.from({ length: 52 }, (_, id) => {
 		revealWidth: 500,
 		revealHeight: 756,
 		crop: { insetPixels: 6, sourceWidth: 512, sourceHeight: 768 },
-		reserved: id >= 40,
+		reserved: (id >= 40 && id < 52) || id >= 84,
 		visualRef: `${representation}/${id}`,
 		provenance: original
 			? `OpenAI ImageGen fictional adult 27–36, sheet ${Math.floor(id / 4)} in filename order, quadrant ${id % 4}`
