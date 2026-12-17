@@ -76,13 +76,16 @@ const date = (n: number) =>
 	});
 const pad = (n: number) => String(n).padStart(2, "0");
 function tiles(count: number) {
+	// Four by five pieces in artwork space, excluding the outer ivory margin.
 	return `<div class="tiles" aria-hidden="true">${Array.from(
-		{ length: count },
+		{ length: 20 },
 		(_, i) => {
-			const j = (i * 7) % 20,
-				x = j % 4,
-				y = Math.floor(j / 4);
-			return `<img src="${logo}" alt="" style="clip-path:inset(${20 * y}% ${75 - 25 * x}% ${80 - 20 * y}% ${25 * x}%);--x:${(x - 1.5) * 28}px;--y:${(y - 2) * 28}px">`;
+			const n = (i * 7 + 5) % 20,
+				x = n % 4,
+				y = Math.floor(n / 4);
+			const left = 9 + 21.5 * x,
+				top = 16 + 15.6 * y;
+			return `<img src="${logo}" alt="" class="${i < count ? "placed" : ""}" style="clip-path: inset(${top}% ${100 - left - 21.5}% ${100 - top - 15.6}% ${left}%);--dx:${(x - 1.5) * 8}px">`;
 		},
 	).join("")}</div>`;
 }
@@ -111,18 +114,18 @@ function play() {
 	m.pending ??= schedule();
 	const { pair } = m.pending;
 	return `<section class="game"><header>${btn("collection", "× &nbsp; Exit")}${tiles(Math.floor((n * 20) / total))}<span aria-live="polite">${pad(n + 1)} / ${total}</span></header>
-<div class="track">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "done" : ""}"></i>`).join("")}</div>
 <h2>${read ? "Read Me" : "Who’s more your type?"}</h2>
 <div class="pair">${pair.map((p, i) => `<button data-action="vote${i}" aria-label="Choose ${i ? "right" : "left"} portrait">${photo(p)}</button>`).join("")}</div>
 <div class="row">${btn("vote2", "Too close to call", "outline")}${btn("vote3", "Neither", "outline")}</div>
-<button data-action="undo" ${n ? "" : "disabled"}>↶ &nbsp; Undo</button></section>`;
+<button data-action="undo" ${n ? "" : "disabled"}>↶ &nbsp; Undo</button><div class="wait" role="status"></div></section>`;
 }
-function vote(answer: number, b: HTMLElement) {
+async function vote(answer: number, b: HTMLElement) {
 	const m = current(),
 		test = m.tests.at(-1),
 		read = test && test.length < 10,
 		h = read ? test : m.events;
-	if (!m.pending || locked) return;
+	const game = root.querySelector<HTMLElement>(".game");
+	if (!m.pending || locked || !game) return;
 	locked = true;
 	b.classList.add("snap");
 	h.push({
@@ -139,7 +142,6 @@ function vote(answer: number, b: HTMLElement) {
 		m.editions.push(edition(h));
 		d.page = "cover";
 		animate = true;
-		root.querySelector(".game")?.classList.add("finishing");
 	} else m.pending = schedule();
 	save();
 	navigator.vibrate?.(animate ? 32 : 10);
@@ -148,21 +150,114 @@ function vote(answer: number, b: HTMLElement) {
 		: animate
 			? [library[m.editions.at(-1)!.portrait].revealPath]
 			: [];
-	const ready = Promise.allSettled(paths.map((path) => prepare(path).decode()));
-	const delay = (ms: number) =>
-		new Promise((resolve) => setTimeout(resolve, ms));
-	Promise.all([delay(145), Promise.race([ready, delay(1800)])]).then(() => {
-		locked = false;
-		render();
+	const total = read || m.target > 20 ? 10 : 20;
+	const done = read ? h.length : h.length - m.target + total;
+	const mark = game.querySelector<HTMLElement>(".tiles")!;
+	mark.querySelectorAll("img").forEach((tile, i) => {
+		tile.classList.toggle("placed", i < (done * 20) / total);
 	});
+	mark.classList.toggle("complete", done === total);
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const delay = (ms: number) =>
+		new Promise<void>((resolve) => setTimeout(resolve, ms));
+	const notice = setTimeout(() => {
+		if (game.isConnected)
+			game.querySelector(".wait")!.textContent = "Loading portrait…";
+	}, 480);
+	const images = paths.map(prepare);
+	let deadline = 0;
+	try {
+		await Promise.all([
+			delay(reduced ? 80 : animate ? 180 : 108),
+			Promise.race([
+				Promise.all(images.map((img) => img.decode())),
+				new Promise((_, reject) => {
+					deadline = window.setTimeout(reject, 12000);
+				}),
+			]),
+		]);
+	} catch {
+		if (game.isConnected) unavailable();
+		return;
+	} finally {
+		clearTimeout(notice);
+		clearTimeout(deadline);
+	}
+	if (!game.isConnected) return;
+	game.querySelector(".wait")!.textContent = "";
+	if (d.page === "play") {
+		const counter = game.querySelector("header span")!;
+		counter.textContent = `${pad(done + 1)} / ${total}`;
+		game.querySelector<HTMLButtonElement>("[data-action=undo]")!.disabled =
+			false;
+		b.classList.remove("snap");
+		const buttons = game.querySelectorAll(".pair button");
+		buttons.forEach((button, i) => {
+			const incoming = images[i].cloneNode() as HTMLImageElement;
+			incoming.alt = "";
+			incoming.className = "incoming";
+			button.append(incoming);
+		});
+		if (!reduced) await delay(108);
+		if (!game.isConnected) return;
+		buttons.forEach((button) => {
+			button.firstElementChild?.remove();
+		});
+		locked = false;
+		const pending = m.pending;
+		requestAnimationFrame(() => {
+			if (game.isConnected && m.pending === pending) ahead();
+		});
+		return;
+	}
+	locked = false;
+	if (!animate || reduced) {
+		animate = false;
+		render();
+		return;
+	}
+	// Keep the previous frame mounted under the photographic reveal.
+	const from = mark.getBoundingClientRect();
+	game.inert = true;
+	game.insertAdjacentHTML("afterend", cover());
+	animate = false;
+	const scene = root.querySelector<HTMLElement>(".motion")!;
+	const flying = scene.querySelector<HTMLElement>(".flight")!;
+	flying.style.setProperty("--startY", `${from.top + from.height / 2}px`);
+	flying.style.setProperty("--startScale", String(from.width / 166));
+	mark.style.visibility = "hidden";
+	root.focus({ preventScroll: true });
+	const finish = () => {
+		if (!scene.isConnected || !scene.classList.contains("motion")) return;
+		game.remove();
+		scene.classList.remove("motion");
+		scene.querySelector(".skip")?.remove();
+		flying.remove();
+		scene.querySelector<HTMLElement>(".caption")!.inert = false;
+		root.focus({ preventScroll: true });
+	};
+	scene.querySelector(".skip")!.addEventListener("click", (event) => {
+		event.stopPropagation();
+		finish();
+	});
+	scene.querySelector(".caption")!.addEventListener("animationend", (event) => {
+		if ((event as AnimationEvent).animationName === "continueIn") finish();
+	});
+	setTimeout(finish, 1850);
+}
+function unavailable() {
+	locked = false;
+	animate = false;
+	root.innerHTML = `<article><h2>Portrait unavailable</h2><p>Reload to retry this portrait.</p>${primary("reload", "Retry")}${btn("collection", "My Mashes")}</article>`;
 }
 function cover() {
 	const m = current(),
 		e = m.editions.at(-1)!;
-	return `<section class="cover ${animate ? "motion" : ""}"><img alt="Your fictional portrait" src="${library[e.portrait].revealPath}"><div class="veil">${Array.from({ length: 40 }, (_, i) => `<i style="--delay:${450 + ((i * 17) % 40) * 9}ms"></i>`).join("")}</div>${tiles(20)}
-<div class="caption"><small>Fictional AI portrait · ${volatile ? "Temporary session" : "Saved on this device"}</small><h1>Meet your Mash.</h1>
+	return `<section class="cover ${animate ? "motion" : ""}"><img alt="Your fictional portrait" src="${library[e.portrait].revealPath}">${animate ? `<div class="flight">${mark}</div>` : ""}
+<div class="caption" ${animate ? "inert" : ""}><small>Fictional AI portrait · ${volatile ? "Temporary session" : "Saved on this device"}</small><h1>Meet your <em>Mash.</em></h1>
 <p>${e.choices === 0 ? "No direct picks. This is a sample, not a prediction." : e.exploratory || e.choices < 5 ? "An exploratory pick. Refine for a clearer pattern." : e.count === 20 ? "Twenty choices brought you here." : "Ten more choices shaped this edition."}</p>
 ${primary("refine", `Refine my Mash${arrow}`)}<div class="row">${btn("profile", "Explore my profile")}${btn("share", "Share")}</div></div>
+${btn("collection", "‹ &nbsp; My Mashes", "leave")}
 ${animate ? btn("skip", "Skip motion", "skip") : ""}</section>`;
 }
 function fingerprint(ctx: CanvasRenderingContext2D, w: number[], size: number) {
@@ -215,7 +310,7 @@ function content() {
 		case "collection":
 			return collection();
 		case "start":
-			return `${header("home", "Home")}<article><h2>Choose your set</h2><div class="strip">${[4, 1, 2].map(photo).join("")}</div><label><input type="radio" checked name="set"> Women · ${library.length} portraits</label><p>Our only set for now. All portraits are fictional, AI-generated adults.</p><p>Pick one of two portraits each round. Your choices and editions stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
+			return `${header("home", "Home")}<article class="start"><h2>Before you begin</h2><div class="strip">${[4, 1, 2].map(photo).join("")}</div><h3>Women · ${library.length} portraits</h3><p>Our first collection features fictional, AI-generated adults. Pick who’s more your type in each pair.</p><p>Your choices stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
 		case "settings":
 			return `${header()}<article><h2>Settings</h2><p>Choices, editions and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
 		case "report": {
@@ -244,13 +339,6 @@ function render() {
 	if (d.page === "profile" || d.page === "cover")
 		prepare(library[current().editions.at(-1)!.portrait].revealPath);
 
-	if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-		const caption = root.querySelector<HTMLElement>(".caption")!;
-		caption.inert = true;
-		setTimeout(() => {
-			caption.inert = false;
-		}, 1390);
-	}
 	animate = false;
 	save();
 	if (volatile)
@@ -327,15 +415,19 @@ document.onchange = () => {
 };
 document.onclick = (event) => {
 	const b = (event.target as Element).closest("button");
-	if (!b || locked) return;
+	if (!b) return;
+	if (locked && b.dataset.action !== "collection") return;
+	if (locked) {
+		locked = false;
+		animate = false;
+	}
 	const [a, i, j] = (b.dataset.action || "").split(":"),
 		m = current();
 	if (a.startsWith("vote")) return vote(Number(a.at(-1)), b);
 	switch (a) {
 		case "close":
 			return modal.close();
-		case "skip":
-			return render();
+
 		case "reload":
 			return location.reload();
 		case "share":
@@ -432,7 +524,7 @@ root.addEventListener(
 			e.target.src.includes("/portraits/") &&
 			["cover", "play"].includes(d.page)
 		) {
-			root.innerHTML = `<article><h2>Portrait unavailable</h2><p>Reload to retry this portrait.</p>${primary("reload", "Retry")}${btn("collection", "My Mashes")}</article>`;
+			unavailable();
 		}
 	},
 	true,

@@ -1,3 +1,16 @@
+# FaceMash AI V4.2 — The Moment
+
+Branch development/v4.2-the-moment starts at c088ee5. Main and the V4.1 site remain the comparison baseline. No public V4.2 launch. The private Cloud preview uses a separate /v42/ path and storage key so preview choices do not affect the older preview.
+
+Start with [motion notes](docs/MOTION.md), [mobile captures](docs/v42/) and [the recording](docs/v42/discovery.mp4). main.ts handles persistent comparison controls, bounded image decoding, reversible progress, final edition persistence and transition cleanup. style.css controls framing, the Snap, the travelling mark, the photographic aperture and staggered typography. Onboarding keeps adult confirmation and disclosure with less copy. The result now has a direct My Mashes exit. No library, model, recommendation, persistence format or dependency changes.
+
+## V4.2 verification
+
+- Completed the V4.1 browser discovery before changes. On V4.2, npm run typecheck, npm run lint, npm test (9 tests), npm run build and both reference checks passed. node evaluate.ts reproduced the results below. Compared the original and current engines over 24 seeded histories of 20 answers. Pair sequences and result objects matched exactly.
+- browser.py exercises rapid duplicate clicks, stable question and pair geometry, tie, neither, undo, resume, twenty fragments, unseen portrait, skip, reload mid-animation, delayed decoding and exit, rotation, reduced-motion refinement, frozen predictions, sharing, independent histories, reset, deletion, missing portrait retry and legacy migration. Run against the built site at localhost port 4173 or set FACEMASH_TEST_URL. Captures write only to docs/v42.
+- Reviewed Chromium at 320×568, 375×812, 390×844, 430×932, 844×390 and 1440×900. In one local touch simulation with screencast active, a MutationObserver measured a median 218.6 ms and maximum 219.9 ms from click dispatch through outgoing image removal across 19 ordinary transitions. This includes deliberate animation time. It does not measure INP or frame rate.
+- WebKit was unavailable. Check real iPhone Safari, dynamic toolbar and notch insets, VoiceOver, physical haptics and constrained-network performance before launch. Screens and video use synthetic sessions only.
+
 # FaceMash AI V4.1 — Recognition
 
 Branch development/v4.1-recognition starts at V3 commit 76fe507. AGENTS.md and docs/DESIGN.md govern the identity. [Play V4.1](https://facemash-41-11145b27b03679ee.whiggins1515.chatgpt.site/). The V3 site remains separate. GitHub pushes do not deploy either site.
