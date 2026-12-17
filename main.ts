@@ -1,5 +1,6 @@
 import {
 	fingerprint,
+	storyPicks,
 	tally,
 	change,
 	insights,
@@ -111,16 +112,13 @@ function tiles(count: number) {
 	).join("")}</div>`;
 }
 function home() {
-	return `<section class="home"><div class="intro">${mark}<h1>You have a type.<br><em>But do you know it?</em></h1><p>20 choices. One discovery.</p>${primary("start", `Discover my type${arrow}`)}
-${d.list.length ? btn("collection", "My Mashes") : `<small><svg width="15" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5a3 3 0 016 0v3M8 11v3"/></svg> Private by design</small>`}</div>
-<div class="gallery" aria-hidden="true">${[
-		[6, 4, 8],
-		[2, 1, 7],
-		[11, 0, 14],
-	]
-		.map((col) => `<div>${col.map(photo).join("")}</div>`)
-		.join("")}</div>
-<footer>Human attraction. <em>Digital intuition.</em></footer></section>`;
+	return `<section class="opening">
+<div class="mast">${mark} FaceMash <em>AI</em></div>
+<div class="front" aria-hidden="true">${[2, 67, 0, 60].map(photo).join("")}</div>
+<div class="invitation"><h1>You have a type.<br><em>But do you know it?</em></h1>
+<p>20 choices. One personal discovery.</p>
+${primary("start", `Discover my type ${arrow}`)}
+${d.list.length ? btn("collection", "My Mashes", "underline") : "<footer>Human attraction. <em>Digital intuition.</em></footer>"}</div></section>`;
 }
 function header(back = "collection", label = "My Mashes") {
 	return `<header>${btn(back, `‹ &nbsp; ${label}`)}${mark}${btn("settings", "Settings")}</header>`;
@@ -135,7 +133,8 @@ function play() {
 	m.pending ??= schedule();
 	const { pair } = m.pending;
 	return `<section class="game"><header>${btn("collection", "× &nbsp; Exit")}${tiles(Math.floor((n * 20) / total))}<span aria-live="polite">${pad(n + 1)} / ${total}</span></header>
-<h2>${read ? "Read Me" : "Who’s more your type?"}</h2>
+<h2>${read ? "Read Me" : "Who’s more <em>your type?</em>"}</h2>
+<div class="track" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "filled" : ""}"></i>`).join("")}</div>
 <div class="pair">${pair.map((p, i) => `<button data-action="vote${i}" aria-label="Choose ${i ? "right" : "left"} portrait">${photo(p)}</button>`).join("")}</div>
 <div class="row">${btn("vote2", "Too close to call", "outline")}${btn("vote3", "Neither", "outline")}</div>
 <button data-action="undo" ${n ? "" : "disabled"}>↶ &nbsp; Undo</button><div class="wait" role="status"></div></section>`;
@@ -173,6 +172,11 @@ async function vote(answer: number, b: HTMLElement) {
 			: [];
 	const total = read || m.target > 20 ? 10 : 20;
 	const done = read ? h.length : h.length - m.target + total;
+	const fragment = game.querySelectorAll(".track i")[done - 1];
+	fragment?.classList.add(
+		"filled",
+		answer === 0 ? "left" : answer === 1 ? "right" : "both",
+	);
 	const mark = game.querySelector<HTMLElement>(".tiles")!;
 	mark.querySelectorAll("img").forEach((tile, i) => {
 		tile.classList.toggle("placed", i < (done * 20) / total);
@@ -275,9 +279,9 @@ function cover() {
 	const m = current(),
 		e = m.editions.at(-1)!;
 	return `<section class="cover ${animate ? "motion" : ""}"><img alt="Your fictional portrait" src="${library[e.portrait].revealPath}">${animate ? `<div class="flight">${mark}</div>` : ""}
-<div class="caption" ${animate ? "inert" : ""}><small>Fictional AI portrait · ${volatile ? "Temporary session" : "Saved on this device"}</small><h1>Meet your <em>Mash.</em></h1>
-<p>${e.choices === 0 ? "No direct picks. This is a sample, not a prediction." : e.exploratory || e.choices < 5 ? "An exploratory pick. Refine for a clearer pattern." : e.count === 20 ? "Twenty choices brought you here." : "Ten more choices shaped this edition."}</p>
-${primary("refine", `Refine my Mash${arrow}`)}<div class="row">${btn("profile", "Explore my profile")}${btn("share", "Share")}</div></div>
+<div class="caption" ${animate ? "inert" : ""}><small>Edition ${pad(m.editions.length)} · ${volatile ? "Temporary" : "Saved in My Mashes"} · Fictional AI portrait</small><h1>Meet your <em>Mash.</em></h1>
+<p>${e.choices === 0 ? "No direct picks. This is a sample, not a prediction." : e.exploratory || e.choices < 5 ? "An exploratory pick. Refine for a clearer pattern." : e.count === 20 ? "Twenty choices. One discovery." : "Ten more choices shaped this edition."}</p>
+${primary("story", `See my discovery story ${arrow}`)}<div class="row">${btn("refine", "Refine")}${btn("profile", "Profile")}${btn("share", "Share")}</div></div>
 ${btn("collection", "‹ &nbsp; My Mashes", "leave")}
 ${animate ? btn("skip", "Skip motion", "skip") : ""}</section>`;
 }
@@ -300,6 +304,33 @@ function compare(a: Edition, b: Edition, index: number) {
 	const { same, pattern } = change(a, b);
 	return `<section class="evolution"><small>Ten more comparisons</small><h3>${same ? "Your Mash stayed the same." : "A new portrait emerged."}</h3><div class="duo">${[a, b].map((e, _i) => btn(`edition:${index}:${d.list[index].editions.indexOf(e)}`, `${photo(e.portrait)}Edition ${pad(d.list[index].editions.indexOf(e) + 1)}`)).join("")}</div><p>${pattern}</p></section>`;
 }
+function story() {
+	const { m, e, history, index } = viewing(),
+		picks = storyPicks(e, history);
+	const pattern = insights(e, history)[0],
+		latest = index === m.editions.length - 1;
+	const lastTest = m.tests.at(-1);
+	const free =
+		latest &&
+		!m.pending &&
+		m.events.length === m.target &&
+		(!lastTest || lastTest.length === 10);
+	const back = free && current() === m;
+	return `${header(back ? "cover" : "profile", back ? "My Mash" : "Profile")}<article class="story">
+ <small>Edition ${pad(index + 1)} &nbsp; / &nbsp; ${date(e.time)}</small>
+ <h2>Your choices.<br><em>Your discovery.</em></h2>
+ ${
+		picks.length
+			? `<div class="proof">${picks.map((p) => `<figure><button data-action="pair:${p.round}" aria-label="See both portraits from round ${p.round}"><img src="${library[p.id].path}" alt=""><span>Round ${pad(p.round)}</span></button></figure>`).join("")}</div>
+ <p>Tap a pick to revisit the pair.<br><span>${e.choices} direct ${e.choices === 1 ? "pick" : "picks"} · ${tally(history).ties} tied · ${tally(history).neither} neither</span></p>`
+			: ""
+ }
+ <div class="discovered"><img alt="Your fictional AI portrait" src="${library[e.portrait].revealPath}"><div><small>Edition ${pad(index + 1)}</small><h3>Your<br><em>Mash.</em></h3><span>Fictional AI portrait</span></div></div>
+ <p>${!e.choices ? "You made no direct picks. This edition is a sample." : e.exploratory || e.choices < 5 ? "This is an exploratory pick. Your choices haven’t established a clear pattern." : pattern ? `In ${pattern.hits} of ${pattern.evidence.length} picks with a clear difference, the portrait you chose had <em>${pattern.label}</em>. Other details varied too.` : e.version === 1 ? "This early edition reflects your original portrait choices." : "Your Mash reflects the full set of choices. No clear pattern to highlight yet."}</p>
+ ${free ? primary("refine", "Refine my Mash · 10 more") : ""}
+ <div class="row">${btn("share", "Share edition", "underline")}${btn("profile", "Profile & all picks", "underline")}</div>
+ ${btn("collection", "My Mashes")}</article>`;
+}
 function profile() {
 	const { m, e, history: h, index, previous } = viewing(),
 		i = d.list.indexOf(m);
@@ -316,7 +347,7 @@ function profile() {
  ${archived ? primary(`edition:${i}:${m.editions.length - 1}`, "View latest edition") : ongoing ? primary(`open:${i}`, challenge ? "Resume Read Me" : "Resume refinement") : primary("refine", "Refine my Mash · 10 more")}
  ${archived || m !== current() ? btn(`open:${d.active}`, "‹ Back to active Mash", "back") : ""}
  ${!archived && !ongoing && m.version === 2 ? "<p>Refining uses the new model. Your saved editions stay unchanged.</p>" : ""}
- <section class="patterns"><h3>Your visual patterns</h3>
+ ${btn("story", "See my discovery story", "underline")}<section class="patterns"><h3>Your visual patterns</h3>
  ${observations.map((o) => `<div class="observation"><p>The portrait you picked had <em>${o.label}</em> in ${o.hits} of ${o.evidence.length} direct picks with a clear difference.</p>${receipts(o.evidence, false, "See the pairs", h)}</div>`).join("")}
  <p class="note">${e.version === 1 ? "This early edition recorded individual portrait choices, so there’s no breakdown by visual detail." : observations.length ? "These details are subjective. Several things changed in each pair, so we can’t tell which one drew you in." : !e.choices ? "There were no direct picks. This portrait is an exploratory sample." : "No clear pattern yet. We only highlight details that recur across several different picks."}</p></section>
  <section class="print"><small>Edition ${pad(index + 1)}</small><h3>Your attraction<br><em>fingerprint</em></h3><canvas width="960" height="960" aria-label="Abstract artwork from this edition’s saved preferences"></canvas>
@@ -387,6 +418,8 @@ function content() {
 			return home();
 		case "play":
 			return play();
+		case "story":
+			return story();
 		case "cover":
 			return cover();
 		case "profile":
@@ -394,7 +427,7 @@ function content() {
 		case "collection":
 			return collection();
 		case "start":
-			return `${header("home", "Home")}<article class="start"><h2>Before you begin</h2><div class="strip">${[4, 1, 2].map(photo).join("")}</div><h3>Women · ${library.length} portraits</h3><p>Our first collection features fictional, AI-generated adults. Pick who’s more your type in each pair.</p><p>Your choices stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
+			return `${header("home", "Home")}<article class="start"><h2>Go with <em>instinct.</em></h2><div class="strip">${[6, 56, 71].map(photo).join("")}</div><h3>Two faces at a time.</h3><p>Tap the one who’s more your type. After 20 pairs, meet your Mash.</p><p class="note">All ${library.length} women are fictional, AI-generated adults. Your choices stay in this browser.</p><label><input type="checkbox" id="adult"> I’m 18 or older</label><button class="primary" disabled data-action="begin">Begin discovery ${arrow}</button></article>`;
 		case "settings":
 			return `${header("collection", "My Mashes").replace(btn("settings", "Settings"), "<span></span>")}<article><h2>Settings</h2><p>Choices, editions and Read Me scores are stored only in this browser. Exported files remain separate.</p>${btn("clear", "Delete all local data", "outline")}</article>`;
 		case "report":
@@ -411,9 +444,9 @@ function save() {
 }
 function render() {
 	const focus = document.activeElement?.getAttribute("data-action");
-	if (!["profile", "report"].includes(d.page)) delete d.view;
+	if (!["profile", "report", "story"].includes(d.page)) delete d.view;
 	if (
-		["profile", "report", "cover"].includes(d.page) &&
+		["profile", "report", "cover", "story"].includes(d.page) &&
 		!current()?.editions.length &&
 		!d.list.some((m) => m.editions.some((e) => e.id === d.view))
 	)
@@ -483,15 +516,28 @@ async function share(kind: string) {
 		}
 		const label = "500 34px Inter";
 		if (kind === "share") {
-			ctx.drawImage(image, 0, 0, 1080, (1080 * image.height) / image.width);
-			const wash = ctx.createLinearGradient(0, 920, 0, 1634);
-			wash.addColorStop(0, "#1A1A1A00");
-			wash.addColorStop(1, "#1A1A1AF5");
-			ctx.fillStyle = wash;
-			ctx.fillRect(0, 920, 1080, 714);
-			line("Meet my", 1310, "500 104px Playfair", ivory);
-			line("Mash.", 1510, "italic 500 200px Playfair", ivory);
-			line("FICTIONAL AI PORTRAIT", 1590, "30px Inter", ivory);
+			ctx.drawImage(badge, 54, 24, 109, 127.5);
+			ctx.textAlign = "left";
+			ctx.fillStyle = wine;
+			ctx.font = "500 57px Playfair";
+			ctx.fillText("FaceMash AI", 184, 112);
+			ctx.textAlign = "right";
+			ctx.font = "500 30px Inter";
+			ctx.fillText(`EDITION   ${pad(index + 1)}`, 1018, 102);
+			ctx.drawImage(image, 60, 178, 960, (960 * image.height) / image.width);
+			ctx.textAlign = "left";
+			ctx.fillStyle = wine;
+			ctx.font = "italic 500 139px Playfair";
+			ctx.fillText("My Mash.", 57, 1790);
+			ctx.textAlign = "right";
+			ctx.font = "500 32px Inter";
+			ctx.fillText(date(e.time), 1018, 1778);
+			ctx.fillRect(60, 1830, 960, 2);
+			ctx.textAlign = "left";
+			ctx.font = "500 27px Inter";
+			ctx.fillText("FICTIONAL AI PORTRAIT", 60, 1881);
+			ctx.textAlign = "right";
+			ctx.fillText(`${e.count} COMPARISONS`, 1018, 1881);
 		} else if (kind === "art") {
 			line("My attraction", 250, "500 108px Playfair");
 			line("fingerprint", 398, "italic 500 140px Playfair");
@@ -522,14 +568,16 @@ async function share(kind: string) {
 			ctx.fillStyle = ivory;
 			ctx.fillRect(0, 1633, 1080, 287);
 		}
-		ctx.drawImage(badge, 485.5, 1658, 109, 127.5);
-		line(
-			kind === "score"
-				? "FACEMASH AI   /   READ ME"
-				: `FACEMASH AI   /   EDITION ${pad(index + 1)}   /   ${date(e.time)}`,
-			1850,
-			label,
-		);
+		if (kind !== "share") {
+			ctx.drawImage(badge, 485.5, 1658, 109, 127.5);
+			line(
+				kind === "score"
+					? "FACEMASH AI   /   READ ME"
+					: `FACEMASH AI   /   EDITION ${pad(index + 1)}   /   ${date(e.time)}`,
+				1850,
+				label,
+			);
+		}
 		const blob = await new Promise<Blob | null>((resolve) =>
 			canvas.toBlob(resolve, "image/png"),
 		);
@@ -564,6 +612,14 @@ document.onclick = (event) => {
 		m = current();
 	if (a.startsWith("vote")) return vote(Number(a.at(-1)), b);
 	switch (a) {
+		case "pair": {
+			const v = viewing().history[Number(i) - 1];
+			if (!v || v.answer > 1) return;
+			dialog(
+				`<h3>Round ${pad(+i)}</h3><div class="duo replay">${v.pair.map((id, k) => `<div class="${v.answer === k ? "picked" : ""}">${photo(id)}${v.answer === k ? "Your pick" : ""}</div>`).join("")}</div>`,
+			);
+			return;
+		}
 		case "close":
 			return modal.close();
 
@@ -617,7 +673,7 @@ document.onclick = (event) => {
 			break;
 		case "read":
 		case "refine": {
-			if (d.page === "profile" || d.page === "report")
+			if (d.page === "profile" || d.page === "report" || d.page === "story")
 				d.active = d.list.indexOf(viewing().m);
 			const m = current();
 			if (!m.pending && m.events.length === m.target) {
@@ -682,7 +738,7 @@ root.addEventListener(
 		if (
 			e.target instanceof HTMLImageElement &&
 			e.target.src.includes("/portraits/") &&
-			["cover", "play"].includes(d.page)
+			["cover", "play", "story"].includes(d.page)
 		) {
 			unavailable();
 		}

@@ -21,3 +21,7 @@ A simple dissolve lost the spatial connection to progress. Independently fading 
 ## Recovery and verification
 
 The V4.1 cache still caps retained lookahead images at 14. Decoding overlaps feedback. After 480 ms a delayed image gets an explicit status over the retained pair. Failure or a 12-second deadline offers retry and collection access. Exit invalidates pending callbacks via DOM connectivity. Reload restores the stored edition without replay. Browser verification is described in DEVELOPMENT_STATE.md.
+
+## V4.5 Renaissance
+
+[Recorded discovery and story](v45/discovery.mp4). The persistent shell, Snap, original mark clips, stepped reveal and reduced-motion bypass remain. A row of 20 segments (10 for refinement or Read Me) sits on the upper edge of the pair. During feedback, the next segment fills from the picked side, or from the middle for a tie or Neither. It settles from lavender to burgundy over 220 ms alongside the existing pair transition. Undo reconstructs the completed segments. No extra timer delays input. On compact landscape screens the reveal uses a contained portrait beside the actions.

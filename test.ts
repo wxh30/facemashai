@@ -362,3 +362,25 @@ test("Suppress a structural cue when every clear pick shares another change", ()
 	);
 	assert.deepEqual(insights(edition(h), h), []);
 });
+import { storyPicks } from "./identity.ts";
+test("Story uses distinct direct picks within the saved edition only", () => {
+	const h = [
+		event(2),
+		event(0),
+		event(3),
+		event(0),
+		event(1),
+		{ ...event(1), pair: [7, 8] },
+		{ ...event(0), pair: [6, 4] },
+	];
+	const e = edition(h);
+	assert.deepEqual(storyPicks(e, h), [
+		{ id: 0, round: 2 },
+		{ id: 1, round: 5 },
+		{ id: 6, round: 7 },
+	]);
+	assert.deepEqual(storyPicks(e, [...h, event(1)]), storyPicks(e, h));
+	assert.deepEqual(storyPicks(e, [event(2), event(3)]), []);
+	assert.deepEqual(storyPicks(e, [event(1), event(1)]), [{ id: 1, round: 1 }]);
+	assert.deepEqual(storyPicks({ ...e, portrait: 1 }, [event(1)]), []);
+});

@@ -165,3 +165,27 @@ export function fingerprint(
 	});
 	ctx.restore();
 }
+
+// Sample the timeline, without cherry-picking faces that look like the result.
+export function storyPicks(e: Edition, h: Vote[]) {
+	const direct = h
+		.slice(0, e.count)
+		.flatMap((v, i) =>
+			binary(v) ? [{ id: v.pair[v.answer], round: i + 1 }] : [],
+		);
+	const unique = new Set<number>();
+	const selected: typeof direct = [];
+	for (const target of [0, direct.length - 1, (direct.length - 1) / 2]) {
+		const pick = direct
+			.filter((p) => !unique.has(p.id) && p.id !== e.portrait)
+			.sort(
+				(a, b) =>
+					Math.abs(a.round - (direct[Math.floor(target)]?.round ?? 0)) -
+					Math.abs(b.round - (direct[Math.floor(target)]?.round ?? 0)),
+			)[0];
+		if (!pick) break;
+		unique.add(pick.id);
+		selected.push(pick);
+	}
+	return selected.sort((a, b) => a.round - b.round);
+}

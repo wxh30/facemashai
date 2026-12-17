@@ -114,80 +114,15 @@ h1 {
 h1 em {
 	font-weight: 400;
 }
-.home {
-	height: 100vh;
-	height: 100dvh;
-	min-height: 600px;
-	display: grid;
-	grid-template-columns: 52% 48%;
-	position: relative;
-	overflow: hidden;
-}
-.intro {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-direction: column;
-	text-align: center;
-	padding-bottom: 5vh;
-}
 .logo {
 	width: 100px;
 	height: auto;
-}
-.intro .logo {
-	width: clamp(78px, 8.4vw, 138px);
-	margin-bottom: 3.2vh;
-}
-.intro p {
-	margin: 3.5vh 0 5vh;
-	color: #482d35;
-	font-size: clamp(16px, 1.4vw, 22px);
-}
-.intro .primary {
-	width: min(78%, 340px);
-	min-height: 60px;
 }
 small {
 	font-size: 13px;
 	display: flex;
 	align-items: center;
 	gap: 7px;
-}
-.intro small {
-	margin-top: 20px;
-	color: #735c60;
-}
-footer {
-	position: absolute;
-	bottom: 4.8vh;
-	width: 52%;
-	text-align: center;
-	font-size: 18px;
-	letter-spacing: -0.02em;
-}
-.gallery {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 8px;
-	overflow: hidden;
-}
-.gallery > div {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	transform: translateY(-6%);
-}
-.gallery > div:nth-child(2) {
-	transform: translateY(-1%);
-}
-.gallery > div:last-child {
-	transform: translateY(-9%);
-}
-.gallery img {
-	height: max(41vh, 22vw, 250px);
-	border-radius: 5px;
-	object-position: 50% 36%;
 }
 header,
 .row,
@@ -730,61 +665,6 @@ dialog button {
 		opacity: 1;
 	}
 }
-@media (max-width: 760px) {
-	.home {
-		display: flex;
-		flex-direction: column;
-		min-height: 650px;
-	}
-	.gallery {
-		order: -1;
-		height: 35dvh;
-		min-height: 190px;
-		gap: 4px;
-	}
-	.gallery > div {
-		transform: none !important;
-		gap: 0;
-	}
-	.gallery img {
-		display: none;
-		height: 100%;
-		border-radius: 0;
-	}
-	.gallery > div {
-		height: 100%;
-		min-width: 0;
-	}
-	.gallery img:nth-child(2) {
-		display: block;
-	}
-	.intro {
-		flex: 1;
-		padding: 0 0 12px;
-	}
-	.intro .logo {
-		width: 72px;
-		margin-bottom: 12px;
-	}
-	h1 {
-		font-size: 10.75vw;
-	}
-	.intro p {
-		margin: 20px 0 26px;
-	}
-	.intro .primary {
-		min-height: 54px;
-	}
-	.intro small {
-		margin-top: 14px;
-	}
-	footer {
-		position: static;
-		width: 100%;
-		font-size: 16px;
-		padding-bottom: max(20px, env(safe-area-inset-bottom));
-	}
-}
 @media (max-height: 530px) and (orientation: landscape) {
 	.caption {
 		padding: 14px 24px 4px;
@@ -876,22 +756,6 @@ header button {
 		object-position: 50% 37%;
 	}
 }
-@media (min-width: 761px) and (max-aspect-ratio: 6 / 5) {
-	.gallery {
-		grid-template-columns: 1fr 1fr;
-	}
-	.gallery > div:last-child {
-		display: none;
-	}
-}
-@media (min-width: 761px) and (min-aspect-ratio: 2 / 1) {
-	.intro .logo {
-		width: 12vh;
-	}
-	.intro h1 {
-		font-size: 10vh;
-	}
-}
 
 @media (max-height: 530px) and (orientation: landscape) {
 	.game {
@@ -915,18 +779,6 @@ header button {
 	}
 	.pair button {
 		height: min(49dvh, calc(100dvh - 190px));
-	}
-}
-@media (max-width: 760px) {
-	.home {
-		min-height: 560px;
-	}
-	.gallery {
-		height: 34dvh;
-		min-height: 165px;
-	}
-	.intro .logo {
-		width: clamp(50px, 8.5dvh, 76px);
 	}
 }
 /* Identity */
@@ -1176,5 +1028,438 @@ dialog canvas {
 		translate: 0 50%;
 		background: none;
 		padding: 24px;
+	}
+}
+
+/* Renaissance */
+.primary,
+.outline,
+.strip img,
+.caption .primary {
+	border-radius: 2px;
+}
+.opening {
+	display: grid;
+	min-height: 100dvh;
+	grid-template-rows: auto 1fr auto;
+	text-align: center;
+	padding: max(6px, env(safe-area-inset-top)) 0
+		max(12px, env(safe-area-inset-bottom));
+}
+.mast {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font: 500 26px Playfair;
+	letter-spacing: -0.05em;
+	padding-bottom: 10px;
+}
+.mast em {
+	margin-left: 0.2em;
+}
+.mast .logo {
+	width: 49px;
+	margin-right: 8px;
+}
+.front {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 2px;
+	min-height: 220px;
+	overflow: hidden;
+	position: relative;
+}
+.front img {
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	object-position: 50% 38%;
+	position: absolute;
+	width: calc(50% - 1px);
+}
+.front img:nth-child(even) {
+	right: 0;
+}
+.front img:nth-child(n + 3) {
+	display: none;
+}
+.invitation {
+	padding: clamp(22px, 4.5dvh, 60px) 16px 0;
+}
+.invitation h1 {
+	font-size: min(10.8vw, 68px);
+	line-height: 1.09;
+}
+.invitation p {
+	margin: 2.6dvh auto 3.2dvh;
+	color: #1a1a1a;
+	font-size: 15px;
+}
+.invitation .primary {
+	width: min(100%, 360px);
+	margin: auto;
+}
+.invitation footer {
+	margin: 3dvh auto 1dvh;
+	font-size: 16px;
+}
+.start {
+	text-align: center;
+}
+.start .strip {
+	gap: 3px;
+}
+.start h2 {
+	font-size: clamp(34px, 10.8vw, 54px);
+}
+.start label {
+	justify-content: center;
+}
+.start .note {
+	font-size: 14px;
+}
+.game {
+	padding-inline: 0;
+	justify-content: space-evenly;
+	max-width: min(100%, 86dvh);
+}
+.game header {
+	padding-inline: 14px;
+	margin: 0;
+}
+.game header span {
+	font-size: 14px;
+}
+.game h2 {
+	font-size: clamp(32px, 5.55dvh, 56px);
+	line-height: 1;
+	margin: 0 0 1dvh;
+}
+.game h2 em {
+	display: block;
+	font-weight: 400;
+}
+.track {
+	display: flex;
+	gap: 3px;
+	height: 4px;
+	margin: 0 12px -2dvh;
+}
+.track i {
+	flex: 1;
+	background: var(--line);
+}
+.track .filled {
+	background: var(--wine);
+}
+.track .left,
+.track .right,
+.track .both {
+	animation: ink 0.22s ease-out;
+}
+.track .left {
+	transform-origin: left;
+}
+.track .right {
+	transform-origin: right;
+}
+@keyframes ink {
+	from {
+		background: var(--lav);
+		transform: scaleX(0.1) scaleY(2);
+	}
+}
+.pair {
+	gap: 2px;
+}
+.pair button {
+	border-radius: 0;
+	height: min(49dvh, 98vw, 610px);
+}
+.pair button:focus-visible {
+	outline-offset: -5px;
+}
+.pair button.snap:after {
+	box-shadow: inset 0 0 0 6px var(--lav);
+}
+.game .row {
+	width: min(100% - 32px, 500px);
+	margin: 0;
+	border-block: 1px solid var(--line);
+	padding-block: 3px;
+	gap: 0;
+}
+.game .outline {
+	border: 0;
+	min-height: 48px;
+	font-size: 15px;
+}
+.game .outline:first-child {
+	border-right: 1px solid var(--line);
+}
+.game [data-action="undo"] {
+	font-size: 15px;
+}
+.caption .primary {
+	gap: 12px;
+}
+.caption .row {
+	gap: 10px;
+	margin-bottom: 0;
+}
+.caption small {
+	font-size: 11px;
+}
+.story {
+	text-align: center;
+	padding-top: 8px;
+}
+.story small {
+	justify-content: center;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	font-size: 11px;
+}
+.story h2 {
+	font-size: clamp(34px, 10.7vw, 52px);
+	margin: 17px 0 26px;
+	line-height: 1.04;
+}
+.proof {
+	display: flex;
+	gap: 4px;
+	justify-content: center;
+}
+.proof figure {
+	margin: 0;
+	width: 33.33%;
+}
+.proof img {
+	aspect-ratio: 400 / 605;
+}
+.proof span {
+	display: block;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	margin-top: 9px;
+	font-size: 11px;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+.story p {
+	font-size: 15px;
+	margin: 18px auto;
+}
+.story p em {
+	color: var(--wine);
+}
+.discovered {
+	display: grid;
+	grid-template-columns: 54% 46%;
+	align-items: center;
+	background: var(--wine);
+	color: var(--cream);
+}
+.discovered h3 {
+	font-size: clamp(34px, 11vw, 54px);
+	margin: 15px 0 24px;
+	line-height: 1;
+}
+.discovered span {
+	font-size: 11px;
+}
+.story .row {
+	justify-content: space-evenly;
+	margin-top: 10px;
+}
+.story button {
+	padding-inline: 5px;
+}
+@media (min-width: 761px) and (min-height: 531px) {
+	.opening {
+		padding: 0;
+		grid-template-columns: 50% 50%;
+		grid-template-rows: auto 1fr;
+		align-items: center;
+	}
+	.mast {
+		margin: 6dvh auto 0;
+	}
+	.front {
+		grid-row: 1 / 3;
+		grid-column: 2;
+		height: 100%;
+		grid-template-rows: 1fr 1fr;
+	}
+	.front img:nth-child(n) {
+		display: block;
+		position: static;
+		width: 100%;
+	}
+	.invitation {
+		padding: 0 10px 8vh;
+	}
+	.invitation h1 {
+		font-size: 5.1vw;
+	}
+	.invitation p {
+		font-size: 18px;
+	}
+	.game h2 em {
+		display: inline;
+	}
+	.game h2 {
+		font-size: min(5.2dvh, 5vw);
+	}
+	.track {
+		margin: 0;
+	}
+}
+@media (max-height: 720px) and (orientation: portrait) {
+	.mast .logo {
+		width: 38px;
+	}
+	.invitation h1 {
+		font-size: min(10vw, 6dvh);
+	}
+	.invitation {
+		padding-top: 18px;
+	}
+	.invitation p,
+	.invitation footer {
+		margin: 15px auto;
+	}
+	.game h2 {
+		font-size: clamp(23px, 6.7vw, 32px);
+		margin: 0;
+	}
+	.game h2 em {
+		display: inline;
+	}
+	.game .row {
+		padding-block: 0;
+	}
+	.game .outline {
+		font-size: 14px;
+		min-height: 44px;
+	}
+	.track {
+		margin: 0 10px;
+	}
+	.pair button {
+		height: min(46dvh, 94vw);
+	}
+	.start .strip img {
+		height: 20dvh;
+	}
+}
+@media (max-height: 530px) and (orientation: landscape) {
+	.game h2 em {
+		display: inline;
+	}
+	.game h2 {
+		font-size: 21px;
+		margin: 0;
+	}
+	.track {
+		margin: 0;
+	}
+	.game .row {
+		padding: 0;
+	}
+	.game .outline {
+		min-height: 44px;
+	}
+	.pair button {
+		height: calc(100dvh - 194px);
+	}
+	.caption .row {
+		gap: 0;
+	}
+	.caption .row button {
+		padding-inline: 8px;
+	}
+}
+
+.story .proof button {
+	padding: 0;
+	width: 100%;
+	min-height: 44px;
+}
+.proof + p span {
+	font-size: 13px;
+}
+.replay {
+	align-items: start;
+	font-size: 14px;
+}
+.replay img {
+	width: 100%;
+	margin-bottom: 10px;
+	border-radius: 0;
+}
+.picked img {
+	outline: 4px solid var(--lav);
+	outline-offset: -4px;
+}
+.leave,
+.skip {
+	top: max(12px, env(safe-area-inset-top));
+}
+.leave {
+	left: max(10px, env(safe-area-inset-left));
+}
+.skip {
+	right: max(10px, env(safe-area-inset-right));
+}
+.caption small {
+	letter-spacing: 0;
+}
+@media (orientation: landscape) and (max-height: 530px) {
+	.cover > img {
+		width: 43%;
+		object-fit: contain;
+		object-position: right center;
+	}
+	.cover .caption {
+		display: block;
+		left: 43%;
+		width: 57%;
+		padding: 0 max(14px, env(safe-area-inset-right)) 0 14px;
+		bottom: 50%;
+		translate: 0 50%;
+		background: none;
+	}
+	.caption .row {
+		margin-top: 0;
+	}
+	.caption .primary {
+		font-size: 14px;
+		gap: 4px;
+	}
+	.caption .row button {
+		font-size: 13px;
+	}
+	.game {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+	.pair button {
+		height: min(49dvh, calc(100dvh - 192px - env(safe-area-inset-bottom)));
+	}
+}
+@media (max-width: 365px) {
+	.caption small {
+		font-size: 10px;
+	}
+	.caption .primary {
+		font-size: 14px;
+	}
+	.game header {
+		padding-inline: 9px;
+	}
+}
+@media (orientation: portrait) and (min-height: 721px) {
+	.track {
+		margin-bottom: -1dvh;
 	}
 }

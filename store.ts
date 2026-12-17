@@ -55,6 +55,7 @@ export function parse(raw: string | null) {
 			"play",
 			"collection",
 			"profile",
+			"story",
 			"cover",
 			"report",
 			"settings",

@@ -1,3 +1,27 @@
+# FaceMash AI V4.5 — Renaissance
+
+[Open the no-login preview](https://facemash-45-eff5d398cc4d4553.whiggins1515.chatgpt.site/) · [Recorded journey](docs/v45/discovery.mp4) · [Screenshots and exports](docs/v45/)
+
+Branch `development/v4.5-renaissance` continues V4.4 commit a3066729. No change to the 104 portraits, IDs, geometry, scoring, scheduling, historical vectors or fingerprints. Each preview has its own browser storage. The sandbox requests no indexing. Anyone with its URL can access the files. Choices remain on-device.
+
+## Journey
+
+See docs/DESIGN.md for two 390 × 844 studies and docs/MOTION.md for feedback timing. The landing diptych leads into the same adult confirmation. The question and equal edge-to-edge pair share a persistent shell. Progress marks answer from the selected side. The full-screen reveal leads to an optional story, with direct refinement, profile, sharing and collection access. Compact landscape now fits the portrait beside the caption. The original desktop composition remains.
+
+In identity.ts, storyPicks uses only the selected edition’s event prefix. It samples the first, last and lower middle direct choices, using the closest remaining eligible round when a face repeats. It skips the result itself, ties and Neither. Up to three distinct examples appear chronologically. Sampling across time avoids choosing only portraits that resemble the result. Tap any round to see both faces and the recorded pick. The single optional pattern comes from the existing evidence filter across the full history. Weak evidence stays exploratory. Without direct picks the story omits examples and calls the result a sample.
+
+main.ts uses the existing edition pointer for story, profile and exports. store.ts accepts the additional page in schema 3. Opening a story writes no new comparison. Archive and unfinished sessions omit refinement in the story. Sharing renders the selected edition’s full reveal image into a 1080 × 1920 PNG. Fingerprint and Read Me stay in the detailed profile.
+
+## Verification
+
+- Typecheck, Biome lint, all 17 Node tests, Vite production build, browser.py and both reference checksums passed. Chromium covered mobile sizes down to 320 × 568 and desktop 1440 × 900, reload, delayed and failed loads, skip, rotation, reduced motion, history, undo, abstentions, Read Me, export, reset and deletion. The recording uses simulated touch and a separate synthetic run.
+- Compared directly against the V4.4 Git archive for eight seeds with mixed responses. All 30 pairs, results at 20 and 30, and ten Read Me predictions per seed matched. An independent Chromium run on both production builds with seed 425 and alternating left/right choices matched all 20 ordered pairs, 12 coefficients and portrait 46.
+- On that loopback run, median synchronous click time across the first 19 rounds was 1.3 ms in V4.4 and 1.6 ms in V4.5. Median click to the first animation frame after pair replacement was 230.2 and 233.5 ms respectively. This single local comparison does not establish a speed change. The next answer remains locked during decoding and transition.
+- A clean mobile-sized Chromium session reached the hosted site without login, received HTTP 200 and the noindex tag, recorded all 20 answers and opened the original pair from the story. A fixed 320 ms tap interval had timed out on the first attempt. Waiting for each decoded pair succeeded.
+- Physical iPhone Safari, native share sheet and human preference for either design remain untested. A founder side-by-side trial is the next useful check. Separate origins prevent automatic carryover of previous sandbox saves.
+
+---
+
 # FaceMash AI V4.4 — Depth
 
 [Play the no-login sandbox](https://facemash-44-015954d1200c352d.whiggins1515.chatgpt.site/) · [Validation and casting notes](docs/v44/README.md) · [Contact sheet](docs/v44/contact.jpg)

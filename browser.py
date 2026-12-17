@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v44/'+name+'.jpg',quality=86)
+  p.screenshot(path='docs/v45/'+name+'.jpg',quality=86)
  def click(a):p.locator('[data-action="'+a+'"]').first.click()
  def state():return p.evaluate("JSON.parse(localStorage['facemash-v3'])")
  def votes(n):
@@ -69,18 +69,29 @@ with sync_playwright() as pw:
  size(1440,900);shot('desktop-reveal');size(390,844)
  assert p.locator('.cover>img').evaluate('(el)=>el.naturalWidth')==500
  size(844,390);shot('rotation');size(390,844)
- p.reload();p.wait_for_timeout(150);shot('reveal');click('profile');shot('profile')
+ p.reload();p.wait_for_timeout(150);shot('reveal');click('story');p.reload()
+ assert len(p.locator('.proof figure').all())==3
+ for fig in p.locator('.proof figure').all():
+  v=m['events'][int(fig.inner_text().split()[-1])-1]
+  assert fig.locator('img').get_attribute('src')==f"/portraits/{v['pair'][v['answer']]}.webp"
+ p.locator('.proof button').first.click();shot('revisit')
+ assert p.locator('.picked img').get_attribute('src')==p.locator('.proof img').first.get_attribute('src')
+ click('close');assert state()['list'][0]==m
+ for w,h in [(375,812),(430,932),(320,568),(1440,900),(390,844)]:
+  size(w,h);p.screenshot(path=f'docs/v45/story{w}.jpg',full_page=True)
+ p.locator('.story .primary').scroll_into_view_if_needed();shot('continuation')
+ click('profile');shot('profile')
  def export(kind,name):
   click(kind)
   with p.expect_download() as file:click('download')
   assert file.value.suggested_filename.endswith('.png')
-  file.value.save_as('docs/v44/'+name+'.png')
+  file.value.save_as('docs/v45/'+name+'.png')
   click('close')
  def full(name):
   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-  p.screenshot(path='docs/v44/'+name+'.jpg',full_page=True,quality=90)
+  p.screenshot(path='docs/v45/'+name+'.jpg',full_page=True,quality=90)
  full('profile-full')
- p.locator('.print').screenshot(path='docs/v44/fingerprint.png')
+ p.locator('.print').screenshot(path='docs/v45/fingerprint.png')
  before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
  export('share','portrait-share')
  export('art','fingerprint-share')
@@ -97,14 +108,16 @@ with sync_playwright() as pw:
  click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');p.locator('.evolution').screenshot(path='docs/v44/refinement.jpg')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v45/refinement.jpg')
  click('collection');full('collection')
  saved=state()['list']
  click('edition:0:0');p.reload();full('historical')
  assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
  export('share','historical-share')
- assert open('docs/v44/portrait-share.png','rb').read()==open('docs/v44/historical-share.png','rb').read()
- assert state()['list']==saved
+ assert open('docs/v45/portrait-share.png','rb').read()==open('docs/v45/historical-share.png','rb').read()
+ click('story');p.reload();assert 'Edition 01' in p.inner_text('body') or 'EDITION 01' in p.inner_text('body')
+ assert not p.locator('[data-action=refine]').count()
+ click('profile');assert state()['list']==saved
  for w,h in [(375,812),(430,932),(320,568)]:
   size(w,h);shot('profile'+str(w))
  size(390,844);click('collection')
