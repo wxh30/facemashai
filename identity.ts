@@ -60,6 +60,7 @@ export function insights(e: Edition, h: Vote[]) {
 				]
 			: labels;
 	if (e.version === 1 || e.choices < 5 || e.exploratory) return [];
+	const shown = new Set<number>();
 	return e.w
 		.flatMap((weight, k) => {
 			if (e.version === 2 && k === 5) return [];
@@ -108,13 +109,23 @@ export function insights(e: Edition, h: Vote[]) {
 				{
 					label: names[k][Number(weight > 0)],
 					hits: aligned.length,
+					examples: [...new Set(aligned.map((v) => v.pair[v.answer]))].sort(
+						(a, b) => Math.sign(weight) * (features[b][k] - features[a][k]),
+					),
 					evidence,
 					strength: Math.abs(weight) * Math.sqrt(aligned.length),
 				},
 			];
 		})
 		.sort((a, b) => b.strength - a.strength)
-		.slice(0, 2);
+		.slice(0, 2)
+		.map((o) => {
+			const examples = o.examples
+				.sort((a, b) => Number(shown.has(a)) - Number(shown.has(b)))
+				.slice(0, 3);
+			for (const id of examples) shown.add(id);
+			return { ...o, examples };
+		});
 }
 
 // A family of 48 closed contours. Each sector blends its neighbours smoothly.

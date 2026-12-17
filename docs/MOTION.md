@@ -25,3 +25,7 @@ The V4.1 cache still caps retained lookahead images at 14. Decoding overlaps fee
 ## V4.5 Renaissance
 
 [Recorded discovery and story](v45/discovery.mp4). The persistent shell, Snap, original mark clips, stepped reveal and reduced-motion bypass remain. A row of 20 segments (10 for refinement or Read Me) sits on the upper edge of the pair. During feedback, the next segment fills from the picked side, or from the middle for a tie or Neither. It settles from lavender to burgundy over 220 ms alongside the existing pair transition. Undo reconstructs the completed segments. No extra timer delays input. On compact landscape screens the reveal uses a contained portrait beside the actions.
+
+## V4.6
+
+The extra segment bar was removed. The reversible mark, accessible counter, Snap and aperture remain. Explore waits for the current image to decode and then preloads one successor. Next has no artificial pause. A short fade respects reduced motion. See [the touch recording](v46/discovery.mp4).

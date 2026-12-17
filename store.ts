@@ -1,8 +1,10 @@
 import { result, v2, type Vote } from "./engine.ts";
-import { ids, libraryVersion, representation } from "./manifest.ts";
+import { casting, ids, libraryVersion, representation } from "./manifest.ts";
+const browsing = () => ({ passed: [] as number[], saved: [] as number[] });
 export function fresh() {
 	return {
 		id: crypto.randomUUID(),
+		browse: browsing(),
 		seed: crypto.getRandomValues(new Uint32Array(1))[0],
 		version: 3,
 		libraryVersion,
@@ -37,7 +39,7 @@ export function edition(h: Vote[], version = 3) {
 	};
 }
 export const blank = () => ({
-	schema: 3,
+	schema: 4,
 	...({} as { view?: string }),
 	page: "home",
 	active: 0,
@@ -47,7 +49,7 @@ export function parse(raw: string | null) {
 	if (!raw) return blank();
 	const d: ReturnType<typeof blank> = JSON.parse(raw);
 	if (
-		![1, 2, 3].includes(d.schema) ||
+		![1, 2, 3, 4].includes(d.schema) ||
 		!Array.isArray(d.list) ||
 		![
 			"home",
@@ -56,6 +58,8 @@ export function parse(raw: string | null) {
 			"collection",
 			"profile",
 			"story",
+			"explore",
+			"saved",
 			"cover",
 			"report",
 			"settings",
@@ -66,6 +70,15 @@ export function parse(raw: string | null) {
 	)
 		throw Error();
 	for (const m of d.list) {
+		if (d.schema < 4) m.browse = browsing();
+		for (const list of [m.browse.passed, m.browse.saved]) {
+			if (
+				!Array.isArray(list) ||
+				new Set(list).size !== list.length ||
+				list.some((id) => !casting.includes(id))
+			)
+				throw Error();
+		}
 		if (
 			![1, 2, 3].includes(m.version) ||
 			!Number.isInteger(m.seed) ||
@@ -106,7 +119,7 @@ export function parse(raw: string | null) {
 		}
 		if (d.page === "studio") d.page = "profile";
 	}
-	d.schema = 3;
+	d.schema = 4;
 	return d;
 }
 export function remove(d: ReturnType<typeof blank>, reset: boolean) {

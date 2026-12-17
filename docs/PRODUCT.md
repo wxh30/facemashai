@@ -1,3 +1,16 @@
+# V4.6 product and roadmap
+
+The twenty-choice discovery is complete at the reveal. Explore offers a limited selection based on an existing edition. Saving is private bookmarking. Refinement takes ten more comparisons and creates another edition. No social or research data is gathered.
+
+## Deferred work
+
+- **Mash Rarity** would require a defined similarity measure, adequate consenting sample, reference population and uncertainty estimates. Portrait frequency cannot establish rarity. Uncommon preferences have no superior status.
+- **Mash 10.0 and Hall of Fame** could reflect voluntary community preferences among fictional adults, with fair exposure, abuse resistance and transparent methods. No objective beauty rankings or real-person uploads. Comparisons and results stay nameless. Potential names for recurring community portraits remain separate.
+- **Know My Type** could let friends predict recorded picks without inferring compatibility. No invitations or remote participation exist today.
+- **Intelligence Lab and Type Lab** could evaluate competing models, founder judgments, simulated preferences, alternative representations and multiple preference modes. Any consumer contribution requires separate informed consent. A larger catalog and evidence from actual use would inform future Infinite Mash experiments.
+
+---
+
 > V3 baseline. See [DEVELOPMENT_STATE.md](../DEVELOPMENT_STATE.md) for V4.1 changes.
 
 # Private discovery

@@ -160,7 +160,7 @@ test("legacy edition and pending challenge survive schema change and refinement"
 	};
 	const d = parse(JSON.stringify(raw)),
 		a = d.list[0];
-	assert.equal(d.schema, 3);
+	assert.equal(d.schema, 4);
 	assert.deepEqual(a.editions[0], previous);
 	assert.ok(a.legacyChallenge);
 	assert.equal(a.pending?.prediction, 1);
@@ -383,4 +383,118 @@ test("Story uses distinct direct picks within the saved edition only", () => {
 	assert.deepEqual(storyPicks(e, [event(2), event(3)]), []);
 	assert.deepEqual(storyPicks(e, [event(1), event(1)]), [{ id: 1, round: 1 }]);
 	assert.deepEqual(storyPicks({ ...e, portrait: 1 }, [event(1)]), []);
+});
+import {
+	sequence,
+	bookmark,
+	compatible,
+	entryPhotos,
+	introPhotos,
+} from "./explore.ts";
+function taste(sign: number) {
+	const m = fresh();
+	for (let i = 0; i < 20; i++) {
+		const pair = [i, i + 20];
+		m.events.push({
+			...event(Number(sign * (depth[i][1] - depth[i + 20][1]) < 0)),
+			pair,
+		});
+	}
+	m.editions.push(edition(m.events));
+	return m;
+}
+test("Frozen ranking changes for opposite histories on the same candidate set", () => {
+	const a = taste(1),
+		b = taste(-1);
+	const x = sequence(a),
+		y = sequence(b);
+	assert.deepEqual(new Set(x), new Set(y));
+	assert.deepEqual(x, sequence(structuredClone(a)));
+	assert.ok(
+		x.slice(0, 5).filter((i) => !y.slice(0, 5).includes(i)).length >= 3,
+	);
+	const w = a.editions[0].w;
+	assert.equal(value(w, x[0]), Math.max(...x.map((i) => value(w, i))));
+	const sorted = x.slice().sort((i, j) => value(w, j) - value(w, i));
+	assert.notDeepEqual(x, sorted);
+	const gap = (i: number, j: number) =>
+		depth[i].reduce((s, n, k) => s + (n - depth[j][k]) ** 2, 0);
+	const minGap = (i: number) =>
+		Math.min(...x.slice(0, 3).map((j) => gap(i, j)));
+	assert.ok(
+		minGap(x[3]) >= minGap(sorted.find((i) => !x.slice(0, 3).includes(i))!),
+	);
+});
+test("Explore excludes exposures, stays finite and keeps saves separate", () => {
+	const m = taste(1);
+	m.tests = [[{ ...event(0), pair: [52, 53] }]];
+	m.pending = { pair: [54, 55] };
+	const before = structuredClone(m);
+	const list = sequence(m);
+	assert.ok(list.length > 0);
+	const banned = [...entryPhotos, ...introPhotos, ...reserve, 52, 53, 54, 55];
+	assert.ok(list.every((i) => i >= 52 && !banned.includes(i)));
+	assert.equal(new Set(list).size, list.length);
+	for (const id of list) {
+		assert.equal(sequence(m, 1)[0], id);
+		bookmark(m, id);
+		m.browse.passed.push(id);
+	}
+	assert.deepEqual(sequence(m), []);
+	assert.deepEqual(m.browse.saved, list);
+	bookmark(m, list[0]);
+	assert.deepEqual(m.browse.saved, list.slice(1));
+	assert.deepEqual({ ...m, browse: before.browse }, before);
+});
+test("Schema 3 migrates locally, saves stay with their own Mash and clear on reset or deletion", () => {
+	const m = taste(1),
+		n = taste(-1);
+	const d = parse(
+		JSON.stringify({
+			...blank(),
+			schema: 3,
+			list: [m, n].map((v) => ({ ...v, browse: undefined })),
+		}),
+	);
+	assert.deepEqual(d.list, [m, n]);
+	bookmark(d.list[0], sequence(m)[0]);
+	assert.equal(d.list[1].browse.saved.length, 0);
+	assert.deepEqual(parse(JSON.stringify(d)), d);
+	remove(d, true);
+	assert.equal(d.list[0].browse.saved.length, 0);
+	d.active = 1;
+	bookmark(d.list[1], sequence(n)[0]);
+	remove(d, false);
+	assert.equal(d.list.length, 1);
+	assert.equal(d.list[0].browse.saved.length, 0);
+	d.list[0].browse.saved.push(40);
+	assert.throws(() => parse(JSON.stringify(d)));
+});
+test("Legacy editions cannot be scored with a different feature space", () => {
+	const m = taste(1);
+	m.editions = [edition(m.events.slice(0, 5), 2)];
+	m.events = m.events.slice(0, 5);
+	assert.ok(compatible(m) && sequence(m).every((i) => i < 40));
+	m.editions[0].representation = "depth-1";
+	assert.deepEqual(sequence(m), []);
+	m.editions[0].version = 1;
+	assert.equal(compatible(m), false);
+});
+test("Pattern examples are aligned choices and receipts retain exceptions", () => {
+	const m = taste(1);
+	const h = m.events;
+	const o = insights(m.editions[0], h).find((x) => x.label === "lighter hair");
+	assert.ok(o);
+	for (const id of o.examples)
+		assert.ok(
+			o.evidence.some(
+				(v) =>
+					v.pair[v.answer] === id &&
+					depth[id][1] > depth[v.pair[1 - v.answer]][1],
+			),
+		);
+	assert.equal(
+		o.evidence.length,
+		h.filter((v) => depth[v.pair[0]][1] !== depth[v.pair[1]][1]).length,
+	);
 });

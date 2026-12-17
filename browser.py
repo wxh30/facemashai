@@ -11,8 +11,10 @@ with sync_playwright() as pw:
  def size(w,h):p.set_viewport_size(dict(width=w,height=h))
  def shot(name):
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.screenshot(path='docs/v45/'+name+'.jpg',quality=86)
- def click(a):p.locator('[data-action="'+a+'"]').first.click()
+  p.screenshot(path='docs/v46/'+name+'.jpg',quality=86)
+ def click(a):
+  if a in ["read","report"] and not p.locator(".experiment[open]").count():p.locator(".experiment summary").click()
+  p.locator('[data-action="'+a+'"]').first.click()
  def state():return p.evaluate("JSON.parse(localStorage['facemash-v3'])")
  def votes(n):
   for i in range(n):
@@ -78,20 +80,21 @@ with sync_playwright() as pw:
  assert p.locator('.picked img').get_attribute('src')==p.locator('.proof img').first.get_attribute('src')
  click('close');assert state()['list'][0]==m
  for w,h in [(375,812),(430,932),(320,568),(1440,900),(390,844)]:
-  size(w,h);p.screenshot(path=f'docs/v45/story{w}.jpg',full_page=True)
+  size(w,h);p.screenshot(path=f'docs/v46/story{w}.jpg',full_page=True)
  p.locator('.story .primary').scroll_into_view_if_needed();shot('continuation')
  click('profile');shot('profile')
  def export(kind,name):
   click(kind)
   with p.expect_download() as file:click('download')
   assert file.value.suggested_filename.endswith('.png')
-  file.value.save_as('docs/v45/'+name+'.png')
+  file.value.save_as('docs/v46/'+name+'.png')
   click('close')
  def full(name):
   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-  p.screenshot(path='docs/v45/'+name+'.jpg',full_page=True,quality=90)
+  p.screenshot(path='docs/v46/'+name+'.jpg',full_page=True,quality=90)
  full('profile-full')
- p.locator('.print').screenshot(path='docs/v45/fingerprint.png')
+ p.locator(".print summary").click()
+ p.locator('.print').screenshot(path='docs/v46/fingerprint.png')
  before=p.locator('canvas').evaluate('(el)=>el.toDataURL()')
  export('share','portrait-share')
  export('art','fingerprint-share')
@@ -108,13 +111,13 @@ with sync_playwright() as pw:
  click('profile');click('refine')
  p.emulate_media(reduced_motion='reduce');votes(10)
  assert not p.locator('.motion').count() and len(state()['list'][0]['editions'])==2
- click('profile');p.locator('.evolution').screenshot(path='docs/v45/refinement.jpg')
+ click('profile');p.locator('.evolution').screenshot(path='docs/v46/refinement.jpg')
  click('collection');full('collection')
  saved=state()['list']
  click('edition:0:0');p.reload();full('historical')
  assert p.locator('canvas').evaluate('(el)=>el.toDataURL()')==before
  export('share','historical-share')
- assert open('docs/v45/portrait-share.png','rb').read()==open('docs/v45/historical-share.png','rb').read()
+ assert open('docs/v46/portrait-share.png','rb').read()==open('docs/v46/historical-share.png','rb').read()
  click('story');p.reload();assert 'Edition 01' in p.inner_text('body') or 'EDITION 01' in p.inner_text('body')
  assert not p.locator('[data-action=refine]').count()
  click('profile');assert state()['list']==saved
@@ -135,7 +138,7 @@ with sync_playwright() as pw:
  p.get_by_text('Portrait unavailable').wait_for()
  p.unroute_all();click("reload");p.locator(".game").wait_for()
  p.evaluate("""() => { const d=JSON.parse(localStorage["facemash-v3"]),m=d.list[0]; d.page="cover";m.pending=null;d.schema=1;m.version=1;m.tests=[];m.target=20;m.events=m.events.slice(0,20).map(v=>({...v,pair:[1,2]}));m.editions=[{version:1,id:"original",portrait:1,count:20,choices:20,w:Array(16).fill(0),time:123}];localStorage["facemash-v3"]=JSON.stringify(d) }""")
- p.reload();assert state()["schema"]==3; click("refine");votes(10)
+ p.reload();assert state()["schema"]==4; click("refine");votes(10)
  assert [v["version"] for v in state()["list"][0]["editions"]]==[1,3]
  assert state()["list"][0]["editions"][0]["portrait"]==1
  click('profile');click('collection');click('edition:0:0');assert 'early edition' in p.inner_text('body')

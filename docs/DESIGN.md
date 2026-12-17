@@ -5,3 +5,9 @@ Use the unchanged native-aspect 218×255 logo including its margin for identity 
 [Ivory diptych](v45/study-a.jpg) and [stacked study](v45/study-b.jpg) use the same faces at 390 × 844. Stacking cut into the chin and hairline and conflicted with left/right keys. The diptych keeps equal eye lines, a two-pixel seam and square edges. The entry previews that composition. The two-line question, thin progress marks and ruled alternatives leave the center to the photographs. Short screens collapse the question to one line.
 
 The story borrows the idea of turning individual moments into a narrative from [Wrapped Archive](https://engineering.atspotify.com/2026/3/inside-the-archive-2025-wrapped). Each example opens its original pair. A separate burgundy spread distinguishes the result from the picks. The portrait PNG uses the full reveal source, an ivory border, original mark, edition, date, disclosure and comparison count. The export omits player history and other portraits.
+
+## V4.6 Beyond the Reveal
+
+Explore is a finite photographic sequence. A single contained portrait keeps the full crop at phone and desktop sizes. The counter refers to this Mash’s current collection. Bookmark and Next sit within thumb reach, and Right Arrow advances. Saved portraits open separately from edition history. A bookmark has no effect on learning.
+
+Pattern strips show up to three distinct supporting picks. The receipt component keeps the original order and combines a lavender frame with a checkmark and text. A tie or Neither labels the round without marking a winner. The profile keeps the artwork and prediction experiment in closed disclosures. The full-resolution reveal remains independent of browsing.

@@ -125,8 +125,7 @@ small {
 	gap: 7px;
 }
 header,
-.row,
-.receipt {
+.row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -356,17 +355,7 @@ details {
 summary {
 	min-height: 44px;
 }
-.receipt {
-	margin-bottom: 6px;
-	font-size: 13px;
-}
-.receipt img {
-	width: 44px;
-}
-.receipt span {
-	flex: 1;
-	text-align: right;
-}
+
 dialog {
 	background: var(--cream);
 	color: var(--wine);
@@ -865,42 +854,6 @@ article .note {
 	width: 100%;
 	margin-top: 4px;
 }
-.identity .print {
-	text-align: center;
-	margin: 32px -22px 0;
-	padding: 34px 22px;
-	background: #eee4db66;
-	border: 0;
-}
-.print small {
-	justify-content: center;
-}
-.print h3 {
-	font-size: 38px;
-	line-height: 1.04;
-}
-.print canvas {
-	display: block;
-	margin: auto;
-	width: min(100%, 410px);
-}
-.print p {
-	max-width: 355px;
-	margin: 12px auto 4px;
-	font-size: 14px;
-}
-.observation {
-	border-left: 3px solid var(--lav);
-	padding-left: 16px;
-	margin: 22px 0;
-}
-.observation p {
-	font: 400 22px / 1.38 Playfair;
-	margin-bottom: 4px;
-}
-.observation em {
-	color: var(--wine);
-}
 .observation details,
 .volume details {
 	padding: 0;
@@ -912,31 +865,13 @@ article .note {
 	font-size: 14px;
 	line-height: 44px;
 }
-.receipt img {
-	border-radius: 3px;
-}
+
 .evolution button {
 	padding: 0;
 	font-size: 13px;
 }
 .evolution img {
 	margin: 0 0 10px;
-}
-.identity .challenge {
-	background: var(--wine);
-	color: var(--cream);
-	margin: 32px -22px 0;
-	padding: 32px 24px;
-}
-.challenge h3 {
-	font-size: 46px;
-}
-.challenge p {
-	color: var(--cream);
-}
-.challenge .primary {
-	background: var(--cream);
-	color: var(--wine);
 }
 .volume .folio {
 	margin-bottom: 18px;
@@ -1139,36 +1074,6 @@ dialog canvas {
 	display: block;
 	font-weight: 400;
 }
-.track {
-	display: flex;
-	gap: 3px;
-	height: 4px;
-	margin: 0 12px -2dvh;
-}
-.track i {
-	flex: 1;
-	background: var(--line);
-}
-.track .filled {
-	background: var(--wine);
-}
-.track .left,
-.track .right,
-.track .both {
-	animation: ink 0.22s ease-out;
-}
-.track .left {
-	transform-origin: left;
-}
-.track .right {
-	transform-origin: right;
-}
-@keyframes ink {
-	from {
-		background: var(--lav);
-		transform: scaleX(0.1) scaleY(2);
-	}
-}
 .pair {
 	gap: 2px;
 }
@@ -1311,9 +1216,6 @@ dialog canvas {
 	.game h2 {
 		font-size: min(5.2dvh, 5vw);
 	}
-	.track {
-		margin: 0;
-	}
 }
 @media (max-height: 720px) and (orientation: portrait) {
 	.mast .logo {
@@ -1343,9 +1245,6 @@ dialog canvas {
 		font-size: 14px;
 		min-height: 44px;
 	}
-	.track {
-		margin: 0 10px;
-	}
 	.pair button {
 		height: min(46dvh, 94vw);
 	}
@@ -1359,9 +1258,6 @@ dialog canvas {
 	}
 	.game h2 {
 		font-size: 21px;
-		margin: 0;
-	}
-	.track {
 		margin: 0;
 	}
 	.game .row {
@@ -1459,7 +1355,242 @@ dialog canvas {
 	}
 }
 @media (orientation: portrait) and (min-height: 721px) {
-	.track {
-		margin-bottom: -1dvh;
+}
+/* Beyond the reveal */
+.caption .row {
+	justify-content: space-evenly;
+	gap: 0;
+}
+.caption .row button {
+	padding: 0 6px;
+	font-size: 14px;
+}
+.record {
+	margin: 0 auto 26px;
+	max-width: 400px;
+}
+.record figcaption {
+	font-size: 14px;
+	text-align: center;
+	padding: 12px 0;
+}
+.record .replay {
+	gap: 4px;
+}
+.record img {
+	aspect-ratio: 400 / 605;
+	border-radius: 0;
+}
+.record .picked span {
+	display: block;
+	text-align: center;
+	font-size: 13px;
+	font-weight: 600;
+}
+.record .picked img {
+	outline-width: 5px;
+	outline-offset: -5px;
+}
+.observation {
+	margin: 24px auto;
+	border-bottom: 1px solid var(--line);
+}
+.observation h4 {
+	font: italic 500 27px / 1.15 Playfair;
+	letter-spacing: -0.03em;
+	margin: 10px auto 14px;
+}
+.observation h4::first-letter {
+	text-transform: uppercase;
+}
+.observation .strip {
+	gap: 4px;
+}
+.observation img {
+	border-radius: 0;
+}
+.observation p {
+	font-size: 15px;
+	margin-bottom: 0;
+}
+.archive details {
+	margin: 0;
+	padding-top: 14px;
+}
+.archive summary {
+	font-size: 15px;
+}
+.print canvas {
+	width: min(100%, 255px);
+	display: block;
+	margin: auto;
+}
+.archive details[open] {
+	padding-bottom: 22px;
+}
+.explore {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	height: 100dvh;
+	min-height: 500px;
+	padding: 0 16px max(10px, env(safe-area-inset-bottom));
+	max-width: 620px;
+	margin: auto;
+}
+.explore header {
+	margin: 0;
+	width: 100%;
+	padding-inline: 0;
+}
+.exTitle {
+	text-align: center;
+}
+.exTitle small,
+.exControls small {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	justify-content: center;
+}
+.exTitle h2 {
+	font-size: clamp(31px, min(10vw, 5dvh), 48px);
+	margin: 7px 0 min(2.5dvh, 22px);
+}
+.plate {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	grid-template-rows: 100%;
+	font-size: 14px;
+	text-align: center;
+}
+.plate img {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+	animation: fade 0.18s both;
+}
+.plate .outline {
+	margin-top: 15px;
+}
+.exControls {
+	width: min(100%, 454px);
+}
+.exControls .row {
+	margin: 13px 0 18px;
+}
+.controls {
+	display: grid;
+	grid-template-columns: 36% 1fr;
+	gap: 8px;
+}
+.controls button:first-child {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	border: 1px solid var(--line);
+}
+.controls svg:first-child {
+	fill: none;
+}
+.controls [aria-pressed="true"] {
+	background: var(--lav);
+}
+.controls [aria-pressed="true"] svg {
+	fill: currentColor;
+}
+.controls .primary {
+	gap: 12px;
+}
+.exControls p {
+	text-align: center;
+	font-size: 13px;
+	padding: 12px 0;
+	color: #1a1a1a;
+}
+.savedGrid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+.savedGrid button {
+	padding: 0;
+	width: 100%;
+	font-size: 14px;
+}
+.savedGrid img {
+	aspect-ratio: 400 / 605;
+}
+.saved,
+.finish {
+	text-align: center;
+}
+.finish {
+	padding-top: 8dvh;
+}
+.finish .strip {
+	display: flex;
+	justify-content: center;
+	margin-bottom: 30px;
+}
+.finish .strip img {
+	width: 31%;
+	border-radius: 0;
+}
+.finish button {
+	margin-top: 12px;
+}
+@media (max-height: 690px) {
+	.explore header .logo {
+		width: 36px;
+	}
+	.exTitle small {
+		display: none;
+	}
+	.exTitle h2 {
+		margin-top: 0;
+	}
+	.exControls .row {
+		margin: 9px 0;
+	}
+	.controls .primary {
+		min-height: 48px;
+		font-size: 14px;
+		gap: 6px;
+	}
+	.exControls p {
+		padding: 8px 0 0;
+	}
+}
+@media (orientation: landscape) and (min-width: 700px) {
+	.explore {
+		max-width: 980px;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: auto 1fr 1fr;
+		min-height: 330px;
+		gap: 0 4vw;
+		padding-inline: max(18px, env(safe-area-inset-left))
+			max(18px, env(safe-area-inset-right));
+	}
+	.explore header {
+		grid-column: 1 / -1;
+		max-width: none;
+	}
+	.plate {
+		grid-row: 2 / 4;
+		height: 100%;
+	}
+	.exTitle {
+		align-self: end;
+	}
+	.exControls {
+		align-self: start;
+		margin: auto;
+		margin-top: 0;
 	}
 }

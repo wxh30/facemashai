@@ -1,9 +1,13 @@
-# FaceMash AI V4.5 — Renaissance
+# FaceMash AI V4.6 — Beyond the Reveal
 
 20 choices. Meet your Mash. Refine it forever.
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev` and visit the printed localhost address. Use localhost or HTTPS for Web Crypto. Vite bundles TypeScript, custom CSS and Latin variable fonts into a static client. There are no API keys, analytics or server-side sessions.
 
-Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `sha256sum -c docs/references/SHA256SUMS`. Serve the resulting build with `python -m http.server 4173 --bind 127.0.0.1 -d dist`. Open http://127.0.0.1:4173 or run `python browser.py` in a second terminal with Python Playwright and /usr/bin/chromium installed. The test uses a disposable browser context and rewrites docs/v45 with synthetic sessions. View entry390, choice, frame0–6, reveal, story390, revisit, continuation, profile-full, historical, refinement, collection and the three share PNGs there.
+Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `sha256sum -c docs/references/SHA256SUMS`. Serve the resulting build with `python -m http.server 4173 --bind 127.0.0.1 -d dist`. Open http://127.0.0.1:4173 or run `python browser.py` in a second terminal with Python Playwright and /usr/bin/chromium installed. The test uses a disposable browser context and rewrites docs/v46 with synthetic sessions. View entry390, choice, frame0–6, reveal, story390, revisit, continuation, profile-full, historical, refinement, collection and the three share PNGs there.
 
 The Playfair Display and Inter font licenses are in docs/licenses. Reference PNGs stay at their specified paths. See DEVELOPMENT_STATE.md for the current model, evaluation and limits. The V3 notes in docs record the baseline.
+
+[Play V4.6](https://facemash-46-964578ab66375e2e.whiggins1515.chatgpt.site/) · [See the full discovery and Explore recording](docs/v46/discovery.mp4)
+
+Run `python explore_browser.py` against the same server to exercise pattern examples, receipts, Explore, failure recovery and local bookmarks. It runs `node explore-fixture.ts` to generate a synthetic history. Both scripts accept FACEMASH_TEST_URL. No personal data is required.

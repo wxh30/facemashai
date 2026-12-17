@@ -1,3 +1,32 @@
+# FaceMash AI V4.6 — Beyond the Reveal
+
+[No-login sandbox](https://facemash-46-964578ab66375e2e.whiggins1515.chatgpt.site/) · [Recording](docs/v46/discovery.mp4) · [Review captures](docs/v46/) · [Roadmap](docs/PRODUCT.md)
+
+Branch `development/v4.6-beyond-the-reveal` starts at V4.5 commit 71c0836. The model, geometry, library, portrait assets and selection engine remain unchanged. This sandbox has separate origin storage. Anyone with its URL can access the bundled assets. The noindex tag requests exclusion from search results.
+
+## Consumer flow
+
+The original twenty rounds lead to a complete reveal. Explore opens from there, the current completed profile or the active collection entry. Story, Patterns, Refine and Share are still available directly. My Mash returns to the profile. Saved opens a separate bookmark grid. Refine adds ten comparisons, whereas Explore never trains. An unfinished Mash retains its resume path. The artwork and Read Me are secondary profile disclosures.
+
+In identity.ts, existing thresholds and counts are unchanged. Examples are distinct aligned winners ordered by the strength of the visual cue in the supported direction. The second pattern prefers unused examples. The main.ts receipt includes every relevant comparison, including exceptions. The same component serves story, historical evidence, full histories and prediction results.
+
+## Explore and local storage
+
+- explore.ts calls the edition’s original value function. V3 uses the current discovery IDs, V2 uses its original first 40 and V1 requires explicit refinement. Unknown representation combinations cannot browse. All 32 reserve identities, entry and intro portraits, both sides of recorded comparisons and challenges, pending pairs, prior editions and advanced portraits are ineligible.
+- The deterministic order uses the saved score divided by the eligible score range, with a fallback divisor of one. A diversity bonus uses the minimum squared feature distance from the last three advanced portraits divided by two and capped at one. Its weight is 0.18, rising to 0.85 every fourth portrait. Equal scores follow library order. With no signal the order is exploratory. The collection ends without looping.
+- store.ts schema 4 initializes empty passed and saved ID arrays per Mash for schemas 1–3. Next, Finish or an explicit skip advances the cursor. Reopening resumes the current photograph. Refinement and Read Me may shrink the remaining pool. Saves persist separately until removed, reset or deleted. No dwell data, preference feedback, analytics or uploads. The current edition, votes and challenge predictions remain frozen.
+- main.ts decodes one full portrait, then preloads one successor within the bounded cache. Disconnected callbacks are ignored. Decode failure or timeout permits retry or skip. Saved uses lazy thumbnails and opens an individual full portrait. Local storage loss, browser clearing or switching origins prevents access to old saves.
+
+## Verification
+
+A clean mobile-sized browser opened the hosted sandbox with HTTP 200 and no login, confirmed noindex, completed 20 rounds, explored two portraits and retrieved one local bookmark after reload.
+
+Typecheck, lint, 22 Node tests, production build, browser.py, explore_browser.py and the immutable PNG checks passed. The original browser suite completes discovery, refinement, Read Me, exports and historical navigation without Explore. The second fixture exercised 30 eligible portraits, tie and Neither receipts, a counterexample, double clicks, keyboard, failed loading, retry, save, removal, reload, exhaustion and reset. Captures cover 320 × 568 through 430 × 932 and 1440 × 900. The recording is a separate simulated touch run.
+
+Compared the V4.5 engine archive against V4.6 across 12 seeds, 30 ordered pairs per seed and results at 20 and 30. All matched. A Chromium replay with seed 425 also matched all 20 pairs, 12 coefficients and portrait 46. On identical comparisons pairing IDs 0–19 with 20–39, opposing synthetic hair-lightness choices produced first six Explore IDs 82, 75, 81, 63, 70, 57 versus 73, 54, 66, 74, 80, 61. This checks responsiveness only. Return interest, human prediction accuracy, real iPhone Safari behavior and native sharing remain unverified.
+
+---
+
 # FaceMash AI V4.5 — Renaissance
 
 [Open the no-login preview](https://facemash-45-eff5d398cc4d4553.whiggins1515.chatgpt.site/) · [Recorded journey](docs/v45/discovery.mp4) · [Screenshots and exports](docs/v45/)
